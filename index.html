@@ -213,6 +213,13 @@ td.l { text-align: left; font-family: var(--f-body); font-size: 14px; color: var
 
   var uid = null, listeners = {}, channel = null;
 
+  function banner(e) {
+    if (document.getElementById("cloudErr")) return;
+    var d = document.createElement("div"); d.id = "cloudErr";
+    d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:200;background:#b42323;color:#fff;padding:10px 16px;font:14px sans-serif";
+    d.textContent = "Erro ao conectar com a nuvem: " + ((e && (e.message || e.code)) || "desconhecido") + (e && e.code ? " (" + e.code + ")" : "");
+    document.body.appendChild(d);
+  }
   function snapCol(rows) {
     return { docs: rows.map(function (r) { return { id: r.id, data: function () { return r.data; } }; }), metadata: { hasPendingWrites: false } };
   }
@@ -227,7 +234,7 @@ td.l { text-align: left; font-family: var(--f-body); font-size: 14px; color: var
   async function refresh(col) {
     var ls = listeners[col]; if (!ls || !ls.length) return;
     var rows;
-    try { rows = await fetchCol(col); } catch (e) { ls.forEach(function (l) { if (l.err) l.err(e); }); return; }
+    try { rows = await fetchCol(col); } catch (e) { banner(e); ls.forEach(function (l) { if (l.err) l.err(e); }); return; }
     ls.forEach(function (l) {
       if (l.docId == null) l.ok(snapCol(rows));
       else l.ok(snapDoc(rows.filter(function (x) { return x.id === l.docId; })[0]));
@@ -288,7 +295,7 @@ td.l { text-align: left; font-family: var(--f-body); font-size: 14px; color: var
         });
         var r = await sb.from(T).upsert(rows, { onConflict: "user_id,col,id" });
         if (r.error) throw r.error;
-      } catch (e) {}
+      } catch (e) { banner(e); }
     }
   }
   var started = false;
