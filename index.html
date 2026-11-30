@@ -186,16 +186,141 @@ td.l { text-align: left; font-family: var(--f-body); font-size: 14px; color: var
 </style>
 
 <div class="wrap">
-<div id="gate" role="dialog" aria-labelledby="gtitle">
-  <form class="gbox" id="gform" autocomplete="off">
+<div id="gate" role="dialog" aria-labelledby="gtitle" hidden>
+  <form class="gbox" id="gform">
     <h2 id="gtitle">Calculadora Preço 3D</h2>
-    <p>Digite seu código de acesso para continuar.</p>
-    <input id="gcode" type="text" placeholder="PRECO-XXXX-XXXX" aria-label="Código de acesso" spellcheck="false" autocapitalize="characters">
+    <p>Entre com seu e-mail e senha para acessar seus produtos em qualquer aparelho.</p>
+    <input id="gemail" type="email" autocomplete="username" placeholder="E-mail" aria-label="E-mail" style="text-transform:none">
+    <input id="gpass" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" style="text-transform:none">
     <div class="err" id="gerr" role="alert"></div>
-    <button class="btn" type="submit">Entrar</button>
-    <p class="hint">Não tem um código? Fale com quem te enviou o link.</p>
+    <button class="btn" id="gbtn" type="submit">Entrar</button>
   </form>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  var URL = "https://lnzplbgrvggtswmvdpiq.supabase.co";
+  var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuenBsYmdydmdndHN3bXZkcGlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDQyOTgsImV4cCI6MjExMTEyMDI5OH0.FUXx6xfpDBcoHQshLnBOxRcwtdcJOthWFZudHr99pos";
+  var T = "calc3d_docs";
+  var gate = document.getElementById("gate"), form = document.getElementById("gform"),
+      emailEl = document.getElementById("gemail"), passEl = document.getElementById("gpass"),
+      err = document.getElementById("gerr"), btn = document.getElementById("gbtn");
+  var resolveDb;
+  window.__dbReady = new Promise(function (r) { resolveDb = r; });
+  var sb = null;
+  try { sb = window.supabase && window.supabase.createClient(URL, ANON); } catch (e) { sb = null; }
+  if (!sb) { gate.hidden = true; resolveDb(null); return; }
+
+  var uid = null, listeners = {}, channel = null;
+
+  function snapCol(rows) {
+    return { docs: rows.map(function (r) { return { id: r.id, data: function () { return r.data; } }; }), metadata: { hasPendingWrites: false } };
+  }
+  function snapDoc(row) {
+    return { exists: !!row, data: function () { return row ? row.data : {}; }, metadata: { hasPendingWrites: false } };
+  }
+  async function fetchCol(col) {
+    var r = await sb.from(T).select("id,data").eq("col", col);
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+  async function refresh(col) {
+    var ls = listeners[col]; if (!ls || !ls.length) return;
+    var rows;
+    try { rows = await fetchCol(col); } catch (e) { ls.forEach(function (l) { if (l.err) l.err(e); }); return; }
+    ls.forEach(function (l) {
+      if (l.docId == null) l.ok(snapCol(rows));
+      else l.ok(snapDoc(rows.filter(function (x) { return x.id === l.docId; })[0]));
+    });
+  }
+  function ensureRealtime() {
+    if (channel) return;
+    try {
+      channel = sb.channel("calc3d").on("postgres_changes", { event: "*", schema: "public", table: T }, function (p) {
+        var row = p.new && p.new.col ? p.new : p.old; if (row && row.col) refresh(row.col);
+      }).subscribe();
+    } catch (e) {}
+  }
+  function listen(col, docId, ok, err) {
+    (listeners[col] = listeners[col] || []).push({ docId: docId, ok: ok, err: err });
+    ensureRealtime(); refresh(col);
+  }
+  function newId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
+  async function put(col, id, data) {
+    var r = await sb.from(T).upsert({ user_id: uid, col: col, id: id, data: data, updated_at: new Date().toISOString() }, { onConflict: "user_id,col,id" });
+    if (r.error) throw r.error;
+    refresh(col);
+  }
+  async function del(col, id) {
+    var r = await sb.from(T).delete().eq("col", col).eq("id", id);
+    if (r.error) throw r.error;
+    refresh(col);
+  }
+  function docRef(col, id) {
+    return {
+      set: function (d) { return put(col, id, d); },
+      delete: function () { return del(col, id); },
+      onSnapshot: function (ok, er) { listen(col, id, ok, er); }
+    };
+  }
+  var db = {
+    collection: function (col) {
+      return {
+        doc: function (id) { return docRef(col, id); },
+        add: function (d) { var id = newId(); return put(col, id, d).then(function () { return { id: id }; }); },
+        onSnapshot: function (ok, er) { listen(col, null, ok, er); }
+      };
+    },
+    doc: function (path) { var p = path.split("/"); return docRef(p[0], p[1]); }
+  };
+
+  async function migrate() {
+    var pairs = [["produtos", "precificacao-a1mini-produtos-v1"], ["vendas", "precificacao-a1mini-vendas-v1"]];
+    for (var i = 0; i < pairs.length; i++) {
+      try {
+        var loc = JSON.parse(localStorage.getItem(pairs[i][1]) || "[]");
+        if (!Array.isArray(loc) || !loc.length) continue;
+        var cloud = await fetchCol(pairs[i][0]);
+        if (cloud.length) continue;
+        var rows = loc.map(function (x) {
+          var d = Object.assign({}, x), id = d.id || newId(); delete d.id;
+          return { user_id: uid, col: pairs[i][0], id: String(id), data: d };
+        });
+        var r = await sb.from(T).upsert(rows, { onConflict: "user_id,col,id" });
+        if (r.error) throw r.error;
+      } catch (e) {}
+    }
+  }
+  var started = false;
+  async function start(session) {
+    if (started) return; started = true;
+    uid = session.user.id;
+    await migrate();
+    gate.hidden = true;
+    var out = document.getElementById("sair");
+    if (out) { out.hidden = false; out.addEventListener("click", function () { sb.auth.signOut().then(function () { location.reload(); }); }); }
+    resolveDb(db);
+  }
+  sb.auth.getSession().then(function (r) {
+    if (r && r.data && r.data.session) start(r.data.session);
+    else { gate.hidden = false; setTimeout(function () { emailEl.focus(); }, 50); }
+  }).catch(function () { gate.hidden = false; });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault(); err.textContent = "";
+    var em = emailEl.value.trim(), pw = passEl.value;
+    if (!em || !pw) { err.textContent = "Digite e-mail e senha."; return; }
+    btn.disabled = true;
+    sb.auth.signInWithPassword({ email: em, password: pw }).then(function (r) {
+      btn.disabled = false;
+      if (r.error || !r.data || !r.data.session) { err.textContent = "E-mail ou senha incorretos."; passEl.select(); return; }
+      passEl.value = ""; start(r.data.session);
+    }).catch(function () { btn.disabled = false; err.textContent = "Não foi possível entrar. Verifique a internet."; });
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && started) Object.keys(listeners).forEach(refresh);
+  });
+})();
+</script>
   <header>
     <h1>Preço de impressão 3D</h1>
     <p>Preencha os dados da peça e dos seus custos. A calculadora soma tudo e mostra o preço que garante a margem de lucro que você escolheu.</p>
@@ -203,7 +328,7 @@ td.l { text-align: left; font-family: var(--f-body); font-size: 14px; color: var
       <span class="tag" id="tagModelo">Bambu Lab A1 Mini</span>
       <span class="tag" id="tagVolume">180 × 180 × 180 mm</span>
       <span class="tag">valores iniciais são exemplos</span>
-      <span class="tag">seus dados ficam só neste navegador</span>
+      <span class="tag">dados na nuvem, com login</span><button type="button" class="tag" id="sair" hidden style="cursor:pointer">Sair</button>
     </div>
   </header>
 
@@ -404,20 +529,6 @@ td.l { text-align: left; font-family: var(--f-body); font-size: 14px; color: var
       </section>
     </div>
   </div>
-</div>
-
-<div class="wrap panel" id="backup">
-  <details class="card hist" id="bkp">
-    <summary><span>Backup dos seus dados</span><span class="count">guarde uma cópia</span></summary>
-    <div class="hbody">
-      <p class="hint" style="margin:0">Seus dados ficam só neste navegador. Se você limpar os dados do navegador ou trocar de aparelho, eles somem. Baixe um backup de vez em quando e restaure quando precisar. O arquivo tem seus custos, produtos e vendas: não envie para quem você não conhece.</p>
-      <div><button class="btn" id="bkpSave" type="button">Baixar backup</button></div>
-      <p class="hint" id="bkpMsg" role="status" style="margin:0"></p>
-      <div class="field"><label for="bkpFile">Restaurar de um arquivo de backup</label><div class="ctl"><input id="bkpFile" type="file" accept=".json,application/json"></div></div>
-      <div class="field"><label for="bkpText">Ou cole o texto do backup</label><div class="ctl"><textarea id="bkpText" rows="4" spellcheck="false" placeholder="Cole aqui o conteúdo do arquivo de backup"></textarea></div></div>
-      <div><button class="btn ghost" id="bkpRestore" type="button">Restaurar</button></div>
-    </div>
-  </details>
 </div>
 
 <script>
@@ -730,7 +841,7 @@ function renderList() {
     del.addEventListener("click", function () { removeItem(it); });
     li.appendChild(open); li.appendChild(del); ul.appendChild(li);
   });
-  $("hnote").textContent = mode === "db" ? "Preços calculados com os custos gerais atuais. Histórico guardado nesta página, em qualquer aparelho pelo mesmo link." : mode === "local" ? "Histórico guardado só neste navegador." : "";
+  $("hnote").textContent = mode === "db" ? "Preços calculados com os custos gerais atuais. Histórico guardado na sua conta, em qualquer aparelho." : mode === "local" ? "Histórico guardado só neste navegador." : "";
   updateSaveLabel();
 }
 
@@ -815,7 +926,7 @@ function useLocal() { mode = "local"; items = readLocal(); renderList(); }
 async function initStore() {
   renderList();
   var db = null;
-  try { /* copia para o grupo: sem banco compartilhado, tudo fica no navegador */ } catch (e) {}
+  try { db = await window.__dbReady; } catch (e) { db = null; }
   if (!db) { useLocal(); return; }
   try {
     col = db.collection("produtos"); mode = "db";
@@ -1063,7 +1174,7 @@ initStore();
       del.addEventListener("click", function () { delVenda(x); });
       var dc = td(""); dc.appendChild(del); tr.appendChild(dc); vb.appendChild(tr);
     });
-    $("vNote").textContent = vMode === "db" ? "Vendas guardadas nesta página, em qualquer aparelho pelo mesmo link. Os valores de cada venda ficam congelados na data do registro." : vMode === "local" ? "Vendas guardadas só neste navegador." : "";
+    $("vNote").textContent = vMode === "db" ? "Vendas guardadas na sua conta, em qualquer aparelho. Os valores de cada venda ficam congelados na data do registro." : vMode === "local" ? "Vendas guardadas só neste navegador." : "";
 
     var mb = $("vMetaRows"); mb.textContent = "";
     var arr = sorted(), any = false;
@@ -1086,7 +1197,7 @@ initStore();
 
   async function init() {
     var db = null;
-    try { /* copia para o grupo: sem banco compartilhado, tudo fica no navegador */ } catch (e) {}
+    try { db = await window.__dbReady; } catch (e) { db = null; }
     if (!db) { vMode = "local"; V = lsGet(VKEY, []); if (!Array.isArray(V)) V = []; renderVend(); return; }
     vMode = "db"; vcol = db.collection("vendas"); metaDoc = db.doc("config/meta");
     vcol.onSnapshot(function (s) {
@@ -1101,129 +1212,8 @@ initStore();
 })();
 </script>
 
-<script>
-(function () {
-  var VKEY = "precificacao-a1mini-vendas-v1", MKEY = "precificacao-a1mini-meta-v1", OKEY = "precificacao-a1mini-orc-v1";
-  var confirming = false, confirmTimer = null, msgTimer = null;
-  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
-  function ymd() { var d = new Date(), m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (dd < 10 ? "0" : "") + dd; }
-  function num(x, d, neg) { x = Number(x); return isFinite(x) && (neg || x >= 0) ? x : d; }
-  function str(x, n) { return typeof x === "string" ? x.slice(0, n) : ""; }
-  function setBk(t, err) {
-    var m = $("bkpMsg"); m.textContent = t; m.style.color = err ? "var(--danger)" : "";
-    clearTimeout(msgTimer); if (t) msgTimer = setTimeout(function () { m.textContent = ""; }, 12000);
-  }
 
-  function collect() {
-    return {
-      app: "calculadora-preco-3d", versao: 1, exportadoEm: new Date().toISOString(),
-      dados: {
-        state: JSON.parse(JSON.stringify(state)),
-        produtos: items.map(function (p) { return { id: p.id, nome: p.nome, inputs: p.inputs, criadoEm: p.criadoEm, atualizadoEm: p.atualizadoEm }; }),
-        vendas: lsGet(VKEY, []), meta: lsGet(MKEY, {}), orcamento: lsGet(OKEY, {})
-      }
-    };
-  }
 
-  function sanitize(o) {
-    if (!o || o.app !== "calculadora-preco-3d" || !o.dados || typeof o.dados !== "object") return null;
-    var d = o.dados, s0 = d.state && typeof d.state === "object" ? d.state : {}, st = {}, seen = {};
-    Object.keys(DEFAULTS).forEach(function (k) { st[k] = num(s0[k], DEFAULTS[k]); });
-    st.nome = str(s0.nome, 80); st.modelo = printer(s0.modelo).id;
-    var prods = (Array.isArray(d.produtos) ? d.produtos : []).slice(0, 2000).filter(function (p) {
-      return p && typeof p.id === "string" && /^[A-Za-z0-9_.~:@+-]{1,100}$/.test(p.id) && typeof p.nome === "string" && p.nome.trim() && !seen[p.id] && (seen[p.id] = true);
-    }).map(function (p) {
-      var inp = {}; PRODUCT_KEYS.forEach(function (k) { inp[k] = num(p.inputs && p.inputs[k], DEFAULTS[k]); });
-      return { id: p.id, nome: str(p.nome, 80), inputs: inp, criadoEm: str(p.criadoEm, 40), atualizadoEm: str(p.atualizadoEm, 40) };
-    });
-    var vendas = (Array.isArray(d.vendas) ? d.vendas : []).slice(0, 20000).filter(function (x) {
-      return x && typeof x.nome === "string" && /^\d{4}-\d{2}-\d{2}$/.test(String(x.data));
-    }).map(function (x, i) {
-      return { id: typeof x.id === "string" && x.id ? str(x.id, 60) : "r" + i, nome: str(x.nome, 80), produtoId: str(x.produtoId, 100),
-        qtd: Math.max(1, Math.round(num(x.qtd, 1))), preco: num(x.preco, 0), rep: num(x.rep, 0), mo: num(x.mo, 0), taxas: num(x.taxas, 0),
-        lucro: num(x.lucro, 0, true), data: x.data, criadoEm: str(x.criadoEm, 40) };
-    });
-    var m0 = d.meta && typeof d.meta === "object" ? d.meta : {};
-    var meta = { meta: num(m0.meta, 1000), conta: m0.conta === "p" ? "p" : "pl", horas: num(m0.horas, 35) };
-    var o0 = d.orcamento && typeof d.orcamento === "object" ? d.orcamento : {};
-    var orc = { cliente: str(o0.cliente, 80), desc: Math.min(90, num(o0.desc, 0)), frete: num(o0.frete, 0), val: Math.round(num(o0.val, 7)),
-      linhas: (Array.isArray(o0.linhas) ? o0.linhas : []).slice(0, 200).filter(function (l) { return l && typeof l.id === "string"; })
-        .map(function (l) { return { id: str(l.id, 100), qtd: Math.max(1, Math.round(num(l.qtd, 1))) }; }) };
-    return { state: st, produtos: prods, vendas: vendas, meta: meta, orc: orc };
-  }
-
-  $("bkpSave").addEventListener("click", async function () {
-    var text = JSON.stringify(collect(), null, 2), fname = "backup-calculadora-3d-" + ymd() + ".json", dl = null;
-    try { if (window.claude && window.claude.use) dl = await window.claude.use("downloads"); } catch (e) {}
-    if (dl) {
-      try { await dl.save({ filename: fname, data: text }); setBk("Backup pronto. Guarde o arquivo em um lugar seguro."); return; }
-      catch (e) { if (e && e.code === "declined") { setBk("Download cancelado."); return; } }
-    }
-    $("bkpText").value = text; $("bkpText").select();
-    try { await navigator.clipboard.writeText(text); setBk("Não foi possível baixar o arquivo aqui. O texto do backup foi copiado: cole em um arquivo .json e guarde."); }
-    catch (e) { setBk("Não foi possível baixar o arquivo aqui. Copie o texto da caixa abaixo e guarde em um arquivo .json."); }
-  });
-
-  function resetConfirm() { confirming = false; $("bkpRestore").textContent = "Restaurar"; clearTimeout(confirmTimer); }
-  $("bkpText").addEventListener("input", resetConfirm);
-  $("bkpFile").addEventListener("change", function () {
-    var f = this.files && this.files[0]; if (!f) return;
-    if (f.size > 8 * 1024 * 1024) { setBk("Arquivo grande demais para ser um backup desta calculadora.", true); return; }
-    var rd = new FileReader();
-    rd.onload = function () { $("bkpText").value = String(rd.result || ""); resetConfirm(); setBk("Arquivo carregado. Clique em Restaurar para conferir o conteúdo."); };
-    rd.onerror = function () { setBk("Não foi possível ler o arquivo.", true); };
-    rd.readAsText(f);
-  });
-  $("bkpRestore").addEventListener("click", function () {
-    var raw = $("bkpText").value.trim();
-    if (!raw) { setBk("Escolha um arquivo de backup ou cole o texto dele.", true); return; }
-    var o; try { o = JSON.parse(raw); } catch (e) { setBk("O texto não é um backup válido.", true); return; }
-    var data = sanitize(o);
-    if (!data) { setBk("Este conteúdo não parece um backup desta calculadora.", true); return; }
-    if (!confirming) {
-      confirming = true; $("bkpRestore").textContent = "Confirmar restauração";
-      setBk("Isto substitui os dados deste navegador por " + data.produtos.length + " produto(s) e " + data.vendas.length + " venda(s) do backup. Clique em Confirmar restauração para continuar.");
-      clearTimeout(confirmTimer); confirmTimer = setTimeout(resetConfirm, 10000); return;
-    }
-    resetConfirm();
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data.state)); localStorage.setItem(PKEY, JSON.stringify(data.produtos));
-      localStorage.setItem(VKEY, JSON.stringify(data.vendas)); localStorage.setItem(MKEY, JSON.stringify(data.meta)); localStorage.setItem(OKEY, JSON.stringify(data.orc));
-    } catch (e) { setBk("Não foi possível gravar os dados neste navegador.", true); return; }
-    setBk("Backup restaurado. Recarregando a página. Se ela não recarregar sozinha, recarregue manualmente.");
-    setTimeout(function () { try { location.reload(); } catch (e) {} }, 700);
-  });
-})();
-</script>
-<script>
-(function () {
-  var HASHES = ["658f65951a0722de8abc09058228fed015f45bdfcc418d912d089790c421c9db", "c9a32ecad2da25624a50b0a7b704de74eb7df612a805d9d792b6bcc3acf23ff4", "6283df23f66f35e010692905506677d839e5590ad2c592298d6af16d73ced6ab", "60606a8d7207936f3912d12cebfe17076ac90f9f267688f949cd410db0544fce", "cb1044a7bd062c49503f14ea44ff240497893b994b0096a774417b99d62e1211", "96672479965ec39c7b20e4b3435e0c71a13c7067b968f210c8a5136e93494c0d", "9a45cb9c6bd839c0f9780d0281f1ec39acd16aab48ecbe09523d685010cec520", "3dc29f06f9926570dbcb7da30f7b7e649d03d99b9c5beb3b0afb792a2265a12d", "a0900ea60cd88581e000a713d57a6bae7eadbc52d517b3c33a986d85139d494b", "04430f33d73a69d6a63f02c032724e49f8115ce757149bf823907c8be45e4fa8"];
-  var SALT = "calc3d-v1:", KEY = "calc3d_acesso";
-  var gate = document.getElementById("gate"), form = document.getElementById("gform"),
-      inp = document.getElementById("gcode"), err = document.getElementById("gerr");
-  function open() { gate.hidden = true; }
-  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
-  function hash(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(SALT + t)).then(hex); }
-  function norm(t) { return String(t || "").trim().toUpperCase().replace(/\s+/g, ""); }
-  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  var s = saved();
-  if (s && HASHES.indexOf(s) > -1) open();
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    err.textContent = "";
-    var c = norm(inp.value);
-    if (!c) { err.textContent = "Digite o código."; return; }
-    if (!(window.crypto && crypto.subtle)) { err.textContent = "Seu navegador não suporta a verificação."; return; }
-    hash(c).then(function (h) {
-      if (HASHES.indexOf(h) > -1) {
-        try { localStorage.setItem(KEY, h); } catch (e) {}
-        open();
-      } else { err.textContent = "Código inválido. Confira e tente de novo."; inp.select(); }
-    });
-  });
-  if (!gate.hidden) setTimeout(function () { inp.focus(); }, 50);
-})();
-</script>
 
 
 
