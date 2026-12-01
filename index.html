@@ -1,1227 +1,1155 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Calculadora Preço 3D</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Empréstimo — Price & SAC</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
-/* Layout: ficha técnica em duas colunas. Entradas à esquerda, resultado fixo à direita (empilha no celular, resultado primeiro). */
 :root {
-  --bg: #f1f5f4;
-  --surface: #fbfcfb;
-  --ink: #0f1a18;
-  --ink-2: #4a5755;
-  --muted: #6b7774;
-  --line: #dde5e3;
-  --field: #f1f5f4;
-  --accent: #0e6f66;
-  --accent-ink: #ffffff;
-  --layer: rgba(14, 111, 102, 0.07);
-  --danger: #b42323;
-  --s-fil: #2a78d6;
-  --s-en: #eb6834;
-  --s-dep: #1baf7a;
-  --s-fal: #eda100;
-  --s-mo: #e87ba4;
-  --s-emb: #008300;
-  --s-tax: #6250d6;
-  --s-luc: #0f1a18;
-  --f-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --bg:#141414; --surface:#1e1e1e; --surface2:#272727; --surface3:#303030;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  --text:#e8e6e0; --text2:#a09e98; --text3:#6a6864;
+  --blue:#4A90D9; --blue-bg:#0d2035; --blue-text:#85B7EB;
+  --red:#E06060; --green:#6AAF36; --amber:#D4892A;
+  --radius:10px; --radius-sm:7px;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0f1716; --surface: #172120; --ink: #e8f0ee; --ink-2: #b4c2bf; --muted: #8a9895;
-    --line: #26332f; --field: #0f1716; --accent: #3cc4b4; --accent-ink: #04201c;
-    --layer: rgba(60, 196, 180, 0.08); --danger: #f08a8a;
-    --s-fil: #3987e5; --s-en: #d95926; --s-dep: #199e70; --s-fal: #c98500;
-    --s-mo: #d55181; --s-emb: #008300; --s-tax: #9085e9; --s-luc: #e8f0ee;
-    color-scheme: dark;
-  }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+header{background:var(--surface);border-bottom:0.5px solid var(--border);padding:14px 32px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+header .logo{width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:700}
+header h1{font-size:16px;font-weight:600}
+header .sub{font-size:12px;color:var(--text3);margin-left:4px}
+.header-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.container{max-width:1200px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.section{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:20px 24px}
+.section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+input[type=number],input[type=text],input[type=month],select{
+  padding:8px 10px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--surface2);color:var(--text);font-size:13px;font-family:inherit;
+  outline:none;transition:border-color .15s;width:100%;color-scheme:dark;
 }
-:root[data-theme="dark"] {
-  --bg: #0f1716; --surface: #172120; --ink: #e8f0ee; --ink-2: #b4c2bf; --muted: #8a9895;
-  --line: #26332f; --field: #0f1716; --accent: #3cc4b4; --accent-ink: #04201c;
-  --layer: rgba(60, 196, 180, 0.08); --danger: #f08a8a;
-  --s-fil: #3987e5; --s-en: #d95926; --s-dep: #199e70; --s-fal: #c98500;
-  --s-mo: #d55181; --s-emb: #008300; --s-tax: #9085e9; --s-luc: #e8f0ee;
-  color-scheme: dark;
+input:focus,select:focus{border-color:var(--blue)}
+button{
+  padding:8px 16px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);
+  background:transparent;color:var(--text);font-size:13px;font-family:inherit;
+  cursor:pointer;font-weight:500;transition:background .12s,border-color .12s,transform .1s;white-space:nowrap
 }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body {
-  background: var(--bg); color: var(--ink);
-  font-family: var(--f-body); font-size: 15px; line-height: 1.45;
-  padding-block: 28px 48px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+button:hover{background:var(--surface2);border-color:var(--blue)}
+button:active{transform:scale(.98)}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-primary:hover{background:#3278c0;border-color:#3278c0}
+.btn-danger{color:var(--red);border-color:rgba(224,96,96,.3)}
+.btn-danger:hover{background:rgba(224,96,96,.1);border-color:var(--red)}
+.btn-sm{padding:4px 9px;font-size:11px}
+.btn-ghost{color:var(--text2);font-size:12px;padding:5px 12px}
+.btn-ghost:hover{color:var(--text)}
+.metric{background:var(--surface2);border-radius:var(--radius-sm);padding:14px 16px;text-align:center}
+.metric .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:6px}
+.metric .val{font-size:16px;font-weight:700}
+.metric .val.red{color:var(--red)}.metric .val.blue{color:var(--blue)}.metric .val.green{color:var(--green)}.metric .val.amber{color:var(--amber)}
+.seg-ctrl{display:flex;border:0.5px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden;width:fit-content}
+.seg-btn{padding:6px 16px;font-size:12px;border:none;background:transparent;color:var(--text2);cursor:pointer;font-weight:500;border-radius:0;transition:background .1s,color .1s}
+.seg-btn.active{background:var(--surface2);color:var(--text)}
+.seg-btn:hover:not(.active){background:var(--bg)}
+.amort-box{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:16px}
+.amort-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:200px;overflow-y:auto}
+.amort-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface3);border:0.5px solid var(--border);border-radius:var(--radius-sm);font-size:12px}
+.ai-num{min-width:70px;text-align:center;font-weight:700;color:var(--blue);font-size:11px;background:var(--blue-bg);padding:2px 5px;border-radius:4px}
+.ai-label{flex:1;color:var(--text2)}
+.ai-val{font-weight:700;color:var(--green)}
+.ai-modo{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;background:var(--blue-bg);color:var(--blue-text)}
+.ai-modo.valor{background:rgba(106,175,54,.12);color:#6AAF36}
+.amort-empty{text-align:center;color:var(--text3);font-size:12px;padding:14px}
+.tbl-wrap{overflow:auto;max-height:400px;border:0.5px solid var(--border);border-radius:var(--radius-sm)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{position:sticky;top:0;background:var(--surface2);padding:9px 12px;text-align:right;font-weight:700;color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.05em;border-bottom:0.5px solid var(--border);white-space:nowrap}
+thead th:first-child{text-align:center}
+tbody td{padding:6px 12px;text-align:right;border-bottom:0.5px solid var(--border);color:var(--text);white-space:nowrap}
+tbody td:first-child{text-align:center;color:var(--text3)}
+tbody td.td-left{text-align:left;color:var(--text2)}
+tbody tr:hover{background:var(--surface2)}
+tbody tr.amort-row{background:#0d2035}
+tbody tr.amort-row td{color:#85B7EB}
+tbody tr:last-child td{border-bottom:none}
+.badge{display:inline-block;font-size:9px;padding:2px 5px;border-radius:3px;background:var(--blue-bg);color:var(--blue-text);margin-left:4px;font-weight:700;vertical-align:middle}
+.info-result{font-size:12px;color:var(--text2);margin-top:12px;padding:10px 14px;background:var(--blue-bg);border-radius:var(--radius-sm);display:none;border-left:3px solid var(--blue)}
+.legend-row{display:flex;gap:18px;margin-top:10px;font-size:12px;color:var(--text3);flex-wrap:wrap}
+.legend-row span{display:flex;align-items:center;gap:5px}
+.ldot{width:14px;height:3px;border-radius:2px;display:inline-block}
+.row-flex{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.header-row .section-title{margin:0}
+.warn{font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(212,137,42,.15);color:var(--amber);font-weight:600}
+.tr-linha{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-bottom:6px}
+.tr-lista{display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:160px;overflow-y:auto}
+.tr-item{display:flex;align-items:center;gap:8px;padding:5px 10px;background:var(--surface3);border-radius:var(--radius-sm);font-size:12px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;overflow-y:auto;padding:24px}
+.modal-overlay.open{display:flex;align-items:flex-start;justify-content:center}
+.modal{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);width:100%;max-width:980px;padding:28px;position:relative}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;line-height:1;padding:4px}
+.modal-close:hover{color:var(--text)}
+.modal h2{font-size:17px;font-weight:700;margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:18px}
+.rtabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.rtab{padding:5px 14px;font-size:12px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);background:transparent;color:var(--text2);cursor:pointer;transition:all .12s}
+.rtab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.rtab:hover:not(.active){border-color:var(--blue);color:var(--text)}
+.rpanel{display:none}.rpanel.active{display:block}
+.rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.rcard{background:var(--surface2);border-radius:var(--radius-sm);padding:12px 16px}
+.rcard .rl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:4px}
+.rcard .rv{font-size:15px;font-weight:700}
+.rv.red{color:var(--red)}.rv.green{color:var(--green)}.rv.blue{color:var(--blue)}.rv.amber{color:var(--amber)}
+.rsec{margin-bottom:18px}
+.rsec h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:10px;padding-bottom:6px;border-bottom:0.5px solid var(--border)}
+.rtbl-wrap{overflow-x:auto;border:0.5px solid var(--border);border-radius:var(--radius-sm)}
+.rtbl-wrap.scroll{max-height:300px;overflow-y:auto}
+.rtbl{width:100%;border-collapse:collapse;font-size:11px}
+.rtbl th{background:var(--surface2);padding:7px 10px;text-align:right;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);border-bottom:0.5px solid var(--border);position:sticky;top:0}
+.rtbl th:first-child{text-align:left}
+.rtbl td{padding:6px 10px;text-align:right;border-bottom:0.5px solid var(--border);color:var(--text)}
+.rtbl td:first-child{text-align:left;color:var(--text2)}
+.rtbl tr:last-child td{border-bottom:none}
+.rtbl tr.hi td{color:var(--blue-text);background:var(--blue-bg)}
+.rtbl tr.total td{font-weight:700;border-top:0.5px solid var(--border2)}
+.chart-wrap{position:relative;width:100%;height:260px}
+.chart-sm{position:relative;width:100%;height:200px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:0.5px solid var(--border);flex-wrap:wrap}
+.filter-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filter-btn{padding:3px 10px;font-size:11px;border:0.5px solid var(--border2);border-radius:4px;background:transparent;color:var(--text3);cursor:pointer;transition:all .12s}
+.filter-btn.active{background:var(--blue-bg);color:var(--blue-text);border-color:var(--blue)}
+.filter-btn:hover:not(.active){border-color:var(--blue);color:var(--text)}
+#indicador-salvo{font-size:11px;color:var(--green);opacity:0;transition:opacity .4s;display:flex;align-items:center;gap:4px;pointer-events:none}
+#indicador-salvo svg{width:13px;height:13px}
+#banner-restaurado{display:none;align-items:center;gap:12px;background:var(--blue-bg);border:0.5px solid var(--blue);border-radius:var(--radius-sm);padding:10px 16px;font-size:12px;color:var(--blue-text);transition:opacity .4s}
+#banner-restaurado strong{color:var(--blue)}
+#banner-restaurado .br-close{margin-left:auto;cursor:pointer;color:var(--text3);background:none;border:none;font-size:15px;padding:0}
+.cet-box{background:rgba(106,175,54,.08);border:0.5px solid rgba(106,175,54,.25);border-radius:var(--radius-sm);padding:12px 16px;margin-top:12px;display:none}
+.cet-label{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#6AAF36;font-weight:700;margin-bottom:8px}
+.cet-grid{display:flex;gap:24px;flex-wrap:wrap}
+.cet-item .ci-l{font-size:10px;color:var(--text3);margin-bottom:2px}
+.cet-item .ci-v{font-size:16px;font-weight:700;color:#6AAF36}
+.comp-cenario{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin-bottom:12px}
+.comp-cenario h5{font-size:12px;font-weight:700;color:var(--blue-text);margin-bottom:10px}
+@media(max-width:700px){
+  .grid3,.grid4,.grid5,.grid6{grid-template-columns:1fr 1fr}
+  .container{padding:12px}
+  header{padding:12px 16px}
+  .header-actions{display:none}
+  .rcards{grid-template-columns:1fr 1fr}
 }
-.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
-header h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(26px, 4.5vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
-header p { margin: 6px 0 0; color: var(--ink-2); max-width: 62ch; }
-.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.tag { font-family: var(--f-data); font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); padding: 3px 8px; border-radius: 4px; background: var(--surface); }
-
-.layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "result" "inputs"; align-items: start; }
-@media (min-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); grid-template-areas: "inputs result"; }
-  .result { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+@media print{
+  body{background:#fff!important;color:#000!important}
+  header,.no-print{display:none!important}
+  .modal-overlay{display:block!important;position:static!important;background:none!important;padding:0!important}
+  .modal{border:none!important;padding:0!important;max-width:100%!important;background:#fff!important}
+  .modal-close,.modal-footer,.rtabs{display:none!important}
+  .rpanel{display:block!important}
 }
-.inputs { grid-area: inputs; display: grid; gap: 16px; min-width: 0; }
-.result { grid-area: result; min-width: 0; }
-
-fieldset { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 16px; margin: 0; min-width: 0; }
-legend { font-family: var(--f-display); font-weight: 700; font-size: 17px; padding: 0 6px; margin-left: -6px; }
-.sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-.fields { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.field { display: grid; gap: 4px; min-width: 0; align-content: start; }
-.field label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
-.ctl { display: flex; align-items: stretch; border: 1px solid var(--line); background: var(--field); border-radius: 6px; min-width: 0; }
-.ctl:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
-.ctl input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font-family: var(--f-data); font-size: 15px; padding: 9px 10px; outline: none; width: 100%; }
-.ctl .u { display: flex; align-items: center; padding: 0 10px; color: var(--muted); font-family: var(--f-data); font-size: 12px; border-left: 1px solid var(--line); white-space: nowrap; }
-.hint { font-size: 12px; color: var(--muted); }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.seg button { font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input[type="range"] { width: 100%; accent-color: var(--accent); margin: 8px 0 0; }
-
-.card { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; overflow: hidden; }
-.hero { padding: 20px 20px 18px; background-image: repeating-linear-gradient(0deg, transparent 0 6px, var(--layer) 6px 7px); border-bottom: 1px solid var(--line); }
-.hero .k { font-size: 13px; color: var(--ink-2); font-weight: 500; }
-.price { font-family: var(--f-display); font-weight: 700; font-size: clamp(48px, 9vw, 64px); line-height: 1; letter-spacing: -0.02em; margin: 6px 0 4px; overflow-wrap: anywhere; }
-.lote { font-size: 13px; color: var(--ink-2); min-height: 20px; }
-.warn { color: var(--danger); font-size: 13px; margin-top: 6px; }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-.stat { padding: 12px 14px; border-right: 1px solid var(--line); min-width: 0; }
-.stat:last-child { border-right: 0; }
-.stat .k { font-size: 12px; color: var(--muted); }
-.stat .v { font-family: var(--f-display); font-weight: 700; font-size: 18px; margin-top: 2px; overflow-wrap: anywhere; }
-.sec { padding: 16px 20px; display: grid; gap: 12px; }
-.sec h2 { margin: 0; font-family: var(--f-display); font-size: 15px; font-weight: 700; }
-.bar { display: flex; gap: 2px; height: 24px; }
-.bar .seg-b { height: 24px; min-width: 2px; border-radius: 0; cursor: default; }
-.bar .seg-b:last-child { border-radius: 0 4px 4px 0; }
-.bar .seg-b:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th { text-align: right; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 0 6px; }
-th:first-child { text-align: left; }
-td { padding: 6px 0; border-top: 1px solid var(--line); text-align: right; font-family: var(--f-data); font-size: 13px; font-variant-numeric: tabular-nums; }
-td:first-child { text-align: left; font-family: var(--f-body); font-size: 14px; color: var(--ink); }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: baseline; }
-tr.total td { font-weight: 600; }
-.scroll { overflow-x: auto; }
-.mtab td, .mtab th { padding-left: 8px; white-space: nowrap; }
-.mtab tr.cur td { background: var(--layer); font-weight: 600; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 18px; }
-.btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 6px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
-.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
-.note { font-size: 12px; color: var(--muted); padding: 0 20px 16px; margin: 0; }
-#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; display: none; max-width: 220px; }
-#nome { font-family: var(--f-body); }
-.caixas { border-bottom: 1px solid var(--line); }
-.caixas .sub { margin: 0; }
-.boxes { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
-.box { border: 1px solid var(--line); background: var(--field); border-radius: 6px; padding: 10px 12px; min-width: 0; }
-.box.luc { border-color: var(--accent); }
-.bt { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-.bv { font-family: var(--f-display); font-weight: 700; font-size: 22px; margin-top: 2px; overflow-wrap: anywhere; }
-.bp { font-family: var(--f-data); font-size: 12px; color: var(--muted); min-height: 16px; }
-.bd { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
-.tax-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); }
-.tax-line span:last-child { font-family: var(--f-data); white-space: nowrap; }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.tabs button { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 9px 16px; cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.panel { margin-top: 20px; }
-.two { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.stack { display: grid; gap: 20px; min-width: 0; }
-.ctl select { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font-family: var(--f-body); font-size: 15px; padding: 9px 10px; outline: none; width: 100%; }
-.ctl select option { background: var(--surface); color: var(--ink); }
-.addrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.meter { height: 12px; background: var(--layer); border-radius: 6px; overflow: hidden; }
-.meter > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 0 4px 4px 0; }
-.ox { background: transparent; border: 0; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; padding: 4px 6px; }
-.ox:hover { color: var(--danger); }
-.pre { white-space: pre-wrap; font-family: var(--f-data); font-size: 13px; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
-.bad { color: var(--danger); }
-td.l { text-align: left; font-family: var(--f-body); font-size: 14px; color: var(--ink); }
-.ptable th, .ptable td { padding-left: 8px; }
-.ptable th:first-child, .ptable td:first-child { padding-left: 0; }
-.ctl textarea { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font-family: var(--f-data); font-size: 12px; padding: 9px 10px; outline: none; resize: vertical; width: 100%; }
-.ctl input[type="file"] { font-family: var(--f-body); font-size: 13px; }
-.mini td, .mini th { padding-left: 8px; }
-.pbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.hist summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; padding: 14px 16px; font-family: var(--f-display); font-weight: 700; font-size: 17px; list-style: none; }
-.hist summary::-webkit-details-marker { display: none; }
-.hist summary .count { font-family: var(--f-data); font-weight: 400; font-size: 12px; color: var(--muted); }
-.hbody { padding: 0 16px 16px; display: grid; gap: 10px; }
-.gen summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; padding: 14px 16px; font-family: var(--f-display); font-weight: 700; font-size: 17px; list-style: none; }
-.gen summary::-webkit-details-marker { display: none; }
-.gen summary .count { font-family: var(--f-body); font-weight: 400; font-size: 12px; color: var(--muted); text-align: right; }
-.genbody { padding: 0 16px 16px; display: grid; gap: 12px; }
-.hlist { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
-.hrow { display: flex; border-top: 1px solid var(--line); }
-.hrow:first-child { border-top: 0; }
-.hopen { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 0; padding: 10px 12px; cursor: pointer; }
-.hopen:hover { background: var(--layer); }
-.hl { display: grid; min-width: 0; }
-.hn { font-weight: 600; overflow-wrap: anywhere; }
-.hm { font-family: var(--f-data); font-size: 12px; color: var(--muted); }
-.hp { font-family: var(--f-display); font-weight: 700; font-size: 17px; white-space: nowrap; }
-.hdel { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 0; border-left: 1px solid var(--line); padding: 0 12px; cursor: pointer; }
-.hdel:hover { color: var(--danger); }
-.empty { padding: 14px 12px; color: var(--muted); font-size: 13px; }
-@media (prefers-reduced-motion: no-preference) { .seg button, .btn { transition: background-color .15s, border-color .15s; } }
-
-#gate { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
-#gate .gbox { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
-#gate h2 { margin: 0; font-size: 20px; }
-#gate p { margin: 0; color: var(--ink-2); font-size: 14px; }
-#gate input { font: inherit; font-family: var(--f-data); font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); text-transform: uppercase; width: 100%; box-sizing: border-box; }
-#gate .err { color: #b3261e; font-size: 13px; min-height: 18px; }
-:root[data-theme="dark"] #gate .err { color: #ff8a80; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #gate .err { color: #ff8a80; } }
 </style>
+</head>
+<body>
 
-<div class="wrap">
-<div id="gate" role="dialog" aria-labelledby="gtitle" hidden>
-  <form class="gbox" id="gform">
-    <h2 id="gtitle">Calculadora Preço 3D</h2>
-    <p>Entre com seu e-mail e senha para acessar seus produtos em qualquer aparelho.</p>
-    <input id="gemail" type="email" autocomplete="username" placeholder="E-mail" aria-label="E-mail" style="text-transform:none">
-    <input id="gpass" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" style="text-transform:none">
-    <div class="err" id="gerr" role="alert"></div>
-    <button class="btn" id="gbtn" type="submit">Entrar</button>
-  </form>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
-<script>
-(function () {
-  var URL = "https://lnzplbgrvggtswmvdpiq.supabase.co";
-  var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuenBsYmdydmdndHN3bXZkcGlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDQyOTgsImV4cCI6MjExMTEyMDI5OH0.FUXx6xfpDBcoHQshLnBOxRcwtdcJOthWFZudHr99pos";
-  var T = "calc3d_docs";
-  var gate = document.getElementById("gate"), form = document.getElementById("gform"),
-      emailEl = document.getElementById("gemail"), passEl = document.getElementById("gpass"),
-      err = document.getElementById("gerr"), btn = document.getElementById("gbtn");
-  var resolveDb;
-  window.__dbReady = new Promise(function (r) { resolveDb = r; });
-  var sb = null;
-  try { sb = window.supabase && window.supabase.createClient(URL, ANON); } catch (e) { sb = null; }
-  if (!sb) { gate.hidden = true; resolveDb(null); return; }
-
-  var uid = null, listeners = {}, channel = null;
-
-  function banner(e) {
-    if (document.getElementById("cloudErr")) return;
-    var d = document.createElement("div"); d.id = "cloudErr";
-    d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:200;background:#b42323;color:#fff;padding:10px 16px;font:14px sans-serif";
-    d.textContent = "Erro ao conectar com a nuvem: " + ((e && (e.message || e.code)) || "desconhecido") + (e && e.code ? " (" + e.code + ")" : "");
-    document.body.appendChild(d);
-  }
-  function snapCol(rows) {
-    return { docs: rows.map(function (r) { return { id: r.id, data: function () { return r.data; } }; }), metadata: { hasPendingWrites: false } };
-  }
-  function snapDoc(row) {
-    return { exists: !!row, data: function () { return row ? row.data : {}; }, metadata: { hasPendingWrites: false } };
-  }
-  async function fetchCol(col) {
-    var r = await sb.from(T).select("id,data").eq("col", col);
-    if (r.error) throw r.error;
-    return r.data || [];
-  }
-  async function refresh(col) {
-    var ls = listeners[col]; if (!ls || !ls.length) return;
-    var rows;
-    try { rows = await fetchCol(col); } catch (e) { banner(e); ls.forEach(function (l) { if (l.err) l.err(e); }); return; }
-    ls.forEach(function (l) {
-      if (l.docId == null) l.ok(snapCol(rows));
-      else l.ok(snapDoc(rows.filter(function (x) { return x.id === l.docId; })[0]));
-    });
-  }
-  function ensureRealtime() {
-    if (channel) return;
-    try {
-      channel = sb.channel("calc3d").on("postgres_changes", { event: "*", schema: "public", table: T }, function (p) {
-        var row = p.new && p.new.col ? p.new : p.old; if (row && row.col) refresh(row.col);
-      }).subscribe();
-    } catch (e) {}
-  }
-  function listen(col, docId, ok, err) {
-    (listeners[col] = listeners[col] || []).push({ docId: docId, ok: ok, err: err });
-    ensureRealtime(); refresh(col);
-  }
-  function newId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
-  async function put(col, id, data) {
-    var r = await sb.from(T).upsert({ user_id: uid, col: col, id: id, data: data, updated_at: new Date().toISOString() }, { onConflict: "user_id,col,id" });
-    if (r.error) throw r.error;
-    refresh(col);
-  }
-  async function del(col, id) {
-    var r = await sb.from(T).delete().eq("col", col).eq("id", id);
-    if (r.error) throw r.error;
-    refresh(col);
-  }
-  function docRef(col, id) {
-    return {
-      set: function (d) { return put(col, id, d); },
-      delete: function () { return del(col, id); },
-      onSnapshot: function (ok, er) { listen(col, id, ok, er); }
-    };
-  }
-  var db = {
-    collection: function (col) {
-      return {
-        doc: function (id) { return docRef(col, id); },
-        add: function (d) { var id = newId(); return put(col, id, d).then(function () { return { id: id }; }); },
-        onSnapshot: function (ok, er) { listen(col, null, ok, er); }
-      };
-    },
-    doc: function (path) { var p = path.split("/"); return docRef(p[0], p[1]); }
-  };
-
-  async function migrate() {
-    var pairs = [["produtos", "precificacao-a1mini-produtos-v1"], ["vendas", "precificacao-a1mini-vendas-v1"]];
-    for (var i = 0; i < pairs.length; i++) {
-      try {
-        var loc = JSON.parse(localStorage.getItem(pairs[i][1]) || "[]");
-        if (!Array.isArray(loc) || !loc.length) continue;
-        var cloud = await fetchCol(pairs[i][0]);
-        if (cloud.length) continue;
-        var rows = loc.map(function (x) {
-          var d = Object.assign({}, x), id = d.id || newId(); delete d.id;
-          return { user_id: uid, col: pairs[i][0], id: String(id), data: d };
-        });
-        var r = await sb.from(T).upsert(rows, { onConflict: "user_id,col,id" });
-        if (r.error) throw r.error;
-      } catch (e) { banner(e); }
-    }
-  }
-  var started = false;
-  async function start(session) {
-    if (started) return; started = true;
-    uid = session.user.id;
-    await migrate();
-    gate.hidden = true;
-    var out = document.getElementById("sair");
-    if (out) { out.hidden = false; out.addEventListener("click", function () { sb.auth.signOut().then(function () { location.reload(); }); }); }
-    resolveDb(db);
-  }
-  sb.auth.getSession().then(function (r) {
-    if (r && r.data && r.data.session) start(r.data.session);
-    else { gate.hidden = false; setTimeout(function () { emailEl.focus(); }, 50); }
-  }).catch(function () { gate.hidden = false; });
-  form.addEventListener("submit", function (e) {
-    e.preventDefault(); err.textContent = "";
-    var em = emailEl.value.trim(), pw = passEl.value;
-    if (!em || !pw) { err.textContent = "Digite e-mail e senha."; return; }
-    btn.disabled = true;
-    sb.auth.signInWithPassword({ email: em, password: pw }).then(function (r) {
-      btn.disabled = false;
-      if (r.error || !r.data || !r.data.session) { err.textContent = "E-mail ou senha incorretos."; passEl.select(); return; }
-      passEl.value = ""; start(r.data.session);
-    }).catch(function () { btn.disabled = false; err.textContent = "Não foi possível entrar. Verifique a internet."; });
-  });
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && started) Object.keys(listeners).forEach(refresh);
-  });
-})();
-</script>
-  <header>
-    <h1>Preço de impressão 3D</h1>
-    <p>Preencha os dados da peça e dos seus custos. A calculadora soma tudo e mostra o preço que garante a margem de lucro que você escolheu.</p>
-    <div class="chip-row">
-      <span class="tag" id="tagModelo">Bambu Lab A1 Mini</span>
-      <span class="tag" id="tagVolume">180 × 180 × 180 mm</span>
-      <span class="tag">valores iniciais são exemplos</span>
-      <span class="tag">dados na nuvem, com login</span><button type="button" class="tag" id="sair" hidden style="cursor:pointer">Sair</button>
-    </div>
-  </header>
-
-  <nav class="tabs" id="tabs" aria-label="Seções">
-    <button type="button" data-tab="calc" aria-pressed="true">Calculadora</button>
-    <button type="button" data-tab="orc" aria-pressed="false">Orçamento</button>
-    <button type="button" data-tab="vend" aria-pressed="false">Vendas e meta</button>
-  </nav>
-
-  <details class="card hist" id="hist" open>
-    <summary><span>Produtos salvos</span><span class="count" id="hcount"></span></summary>
-    <div class="hbody">
-      <div class="ctl"><input id="busca" type="search" autocomplete="off" placeholder="Buscar produto pelo nome" aria-label="Buscar produto salvo"></div>
-      <ul class="hlist" id="hlist"></ul>
-      <p class="hint" id="hnote"></p>
-    </div>
-  </details>
-
-  <div class="layout">
-    <section class="result" aria-live="polite">
-      <div class="card">
-        <div class="hero">
-          <div class="k">Preço de venda sugerido, por peça</div>
-          <div class="price" id="price">R$ 0,00</div>
-          <div class="lote" id="lote"></div>
-          <div class="warn" id="warn" hidden></div>
-        </div>
-        <div class="stats">
-          <div class="stat"><div class="k">Custo por peça</div><div class="v" id="s-custo"></div></div>
-          <div class="stat"><div class="k">Lucro por peça</div><div class="v" id="s-lucro"></div></div>
-          <div class="stat"><div class="k">Preço por hora</div><div class="v" id="s-hora"></div></div>
-        </div>
-        <div class="sec caixas" id="caixas">
-          <h2>Separe em 3 caixinhas</h2>
-          <p class="sub">A cada venda, divida o dinheiro assim (valores por peça).</p>
-          <div class="boxes">
-            <div class="box"><div class="bt">Reposição</div><div class="bv" id="b-rep"></div><div class="bp" id="b-rep-p"></div><div class="bd">Filamento, energia, falhas, embalagem e a reserva para trocar a impressora. Não é seu: é para comprar de novo.</div></div>
-            <div class="box"><div class="bt">Seu pagamento</div><div class="bv" id="b-mo"></div><div class="bp" id="b-mo-p"></div><div class="bd">O valor do seu tempo de trabalho na peça.</div></div>
-            <div class="box luc"><div class="bt">Lucro</div><div class="bv" id="b-luc"></div><div class="bp" id="b-luc-p"></div><div class="bd">O que sobra depois de tudo pago. Reinvista, guarde ou retire.</div></div>
-          </div>
-          <div class="tax-line"><span>Fora das caixinhas: taxas e impostos, que vão para o canal de venda e o governo</span><span id="b-tax"></span></div>
-        </div>
-        <div class="sec">
-          <h2>Para onde vai o preço</h2>
-          <div class="bar" id="bar" role="img" aria-label="Composição do preço de venda"></div>
-          <table>
-            <thead><tr><th>Item</th><th>R$ por peça</th><th>% do preço</th></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
-        </div>
-        <div class="sec" id="redondo" style="border-top:1px solid var(--line)">
-          <h2>Preço mínimo e preço redondo</h2>
-          <p class="sub" style="margin:0" id="minTxt"></p>
-          <div class="scroll">
-            <table class="mtab">
-              <thead><tr><th>Opção</th><th>Preço</th><th>Lucro</th><th>Margem real</th></tr></thead>
-              <tbody id="rdRows"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="sec" style="border-top:1px solid var(--line)">
-          <h2>E se a margem for outra?</h2>
-          <div class="scroll">
-            <table class="mtab">
-              <thead><tr><th>Margem</th><th id="m1"></th><th id="m2"></th><th id="m3"></th><th id="m4"></th><th id="m5"></th></tr></thead>
-              <tbody><tr id="mp"></tr><tr id="ml"></tr></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="actions">
-          <button class="btn" id="copy" type="button">Copiar resumo</button>
-          <button class="btn ghost" id="reset" type="button">Restaurar exemplos</button>
-        </div>
-        <p class="note">Margem de lucro é a parte do preço de venda que fica com você, depois de custos e taxas. Preço = custo ÷ (1 − margem − taxas).</p>
-      </div>
-    </section>
-
-    <form class="inputs" id="form" onsubmit="return false"></form>
+<header>
+  <div class="logo">R$</div>
+  <h1>Simulador de Empréstimo</h1>
+  <span class="sub">Price &amp; SAC · TR</span>
+  <div class="header-actions no-print">
+    <span id="indicador-salvo">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.5 3.5 6.5-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Salvo
+    </span>
+    <button class="btn-ghost" onclick="exportarCSV()">&#128190; Exportar CSV</button>
+    <button class="btn-ghost" onclick="novoCenario()">&#43; Novo cenário</button>
+    <button class="btn-ghost" onclick="abrirRelatorio('resumo')">&#128196; Relatório</button>
   </div>
-</div>
-<div id="tip" role="tooltip"></div>
+</header>
 
-<div class="wrap panel" id="tab-orc" hidden>
-  <div class="two">
-    <section class="card">
-      <div class="sec">
-        <h2>Monte o orçamento</h2>
-        <p class="sub" style="margin:0">Escolha produtos salvos e as quantidades. Os preços usam os custos gerais atuais.</p>
-        <div class="addrow">
-          <div class="ctl"><select id="oSel" aria-label="Produto salvo"></select></div>
-          <button class="btn" id="oAdd" type="button">Adicionar</button>
-        </div>
-        <div class="scroll">
-          <table class="ptable">
-            <thead><tr><th>Produto</th><th>Qtd</th><th>Unitário</th><th>Subtotal</th><th></th></tr></thead>
-            <tbody id="oRows"></tbody>
-          </table>
-        </div>
-        <div class="fields">
-          <div class="field"><label for="oCliente">Cliente</label><div class="ctl"><input id="oCliente" type="text" maxlength="80" autocomplete="off" placeholder="Nome do cliente" style="font-family:var(--f-body)"></div></div>
-          <div class="field"><label for="oDesc">Desconto</label><div class="ctl"><input id="oDesc" type="number" inputmode="decimal" min="0" max="90" step="1" value="0"><span class="u">%</span></div></div>
-          <div class="field"><label for="oFrete">Frete</label><div class="ctl"><input id="oFrete" type="number" inputmode="decimal" min="0" step="1" value="0"><span class="u">R$</span></div></div>
-          <div class="field"><label for="oVal">Validade</label><div class="ctl"><input id="oVal" type="number" inputmode="numeric" min="0" step="1" value="7"><span class="u">dias</span></div></div>
-        </div>
+<div class="container">
+
+  <div id="banner-restaurado">
+    <span>&#128190;</span>
+    <span><strong>Sessão restaurada.</strong> Parâmetros e amortizações recuperados automaticamente.</span>
+    <button class="br-close" onclick="this.parentElement.style.display='none'">&#x2715;</button>
+  </div>
+
+  <!-- PARÂMETROS -->
+  <div class="section">
+    <div class="section-title">Parâmetros do empréstimo</div>
+    <div class="grid4" style="margin-bottom:14px">
+      <div class="field"><label>Valor do empréstimo (R$)</label><input type="number" id="principal" value="300000" min="1000" step="1000"></div>
+      <div class="field"><label>Prazo (meses) — máx. 500</label><input type="number" id="prazo" value="360" min="1" max="500"></div>
+      <div class="field"><label>Taxa de juros mensal (%)</label><input type="number" id="taxa" value="0.80" min="0.01" max="15" step="0.01"></div>
+      <div class="field"><label>Data de início do contrato</label><input type="month" id="dataInicio" value=""></div>
+    </div>
+    <div class="grid4">
+      <div class="field"><label>Sistema de amortização</label>
+        <select id="sistema">
+          <option value="price">Price — parcela fixa</option>
+          <option value="sac">SAC — amortização fixa</option>
+        </select>
       </div>
-    </section>
-    <div class="stack">
-      <section class="card">
-        <div class="sec">
-          <h2>Texto para enviar</h2>
-          <pre class="pre" id="oTxt"></pre>
-          <div><button class="btn" id="oCopy" type="button">Copiar texto</button></div>
-        </div>
-      </section>
-      <section class="card">
-        <div class="sec">
-          <h2>Só para você</h2>
-          <table class="mini">
-            <tbody>
-              <tr><td>Total dos itens, com desconto</td><td id="oiItens"></td></tr>
-              <tr><td>Custos, incluindo seu pagamento</td><td id="oiCusto"></td></tr>
-              <tr><td>Taxas e impostos</td><td id="oiTax"></td></tr>
-              <tr class="total"><td>Lucro do pedido</td><td id="oiLuc"></td></tr>
-              <tr><td>Margem real</td><td id="oiMar"></td></tr>
-            </tbody>
-          </table>
-          <p class="warn" id="oWarn" hidden>Com esse desconto o pedido dá prejuízo. Reduza o desconto ou aumente os preços.</p>
-          <p class="hint" style="margin:0">O frete entra no total do cliente, mas não no seu lucro: o cálculo considera que você repassa o valor. A taxa fixa por venda é cobrada uma vez por pedido.</p>
-        </div>
-      </section>
+      <div class="field"><label>TR mensal base (%)</label><input type="number" id="tr" value="0.10" min="0" max="5" step="0.01"></div>
+      <div class="field"><label>Intervalo mín. entre amortizações (meses)</label><input type="number" id="intervaloMin" value="24" min="1" max="120"></div>
+      <div class="field" style="justify-content:flex-end">
+        <button class="btn-primary" onclick="calcular()" style="width:100%;height:36px">&#9654; Calcular</button>
+      </div>
     </div>
   </div>
+
+  <!-- TR VARIÁVEL -->
+  <div class="section">
+    <div class="header-row">
+      <div class="section-title">TR variável por período (opcional)</div>
+      <span style="font-size:11px;color:var(--text3)">Deixe vazio para usar a TR base em todos os meses</span>
+    </div>
+    <div class="tr-linha">
+      <div class="field"><label>A partir da parcela nº</label><input type="number" id="tr-parc" placeholder="ex: 61" min="1"></div>
+      <div class="field"><label>Nova TR mensal (%)</label><input type="number" id="tr-taxa" step="0.01" placeholder="ex: 0.05"></div>
+      <button onclick="adicionarTR()" style="height:36px">+ Adicionar período</button>
+    </div>
+    <div class="tr-lista" id="tr-lista"></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px">Ex: TR base 0,10% até parcela 60 → adicione "a partir da 61: TR 0,05%"</div>
+  </div>
+
+  <!-- AMORTIZAÇÕES -->
+  <div class="section">
+    <div class="header-row">
+      <div class="section-title">Amortizações extraordinárias</div>
+      <span class="warn" id="aviso-intervalo" style="display:none">⚠ Intervalo mínimo não respeitado</span>
+    </div>
+    <div class="amort-box">
+      <div class="row-flex">
+        <span style="font-size:12px;color:var(--text2)">Reduzir:</span>
+        <div class="seg-ctrl">
+          <button class="seg-btn active" id="modo-prazo" onclick="setModo('prazo')">Prazo</button>
+          <button class="seg-btn" id="modo-valor" onclick="setModo('valor')">Valor da parcela</button>
+        </div>
+      </div>
+      <div class="grid4" style="margin-bottom:4px">
+        <div class="field"><label>Parcela nº — ou MM/AAAA</label><input type="text" id="amort-parcela" value="60" placeholder="60 ou 03/2028"></div>
+        <div class="field"><label>Valor (R$)</label><input type="number" id="amort-valor" value="50000" min="1" step="1000"></div>
+        <div class="field" style="justify-content:flex-end"><button onclick="adicionarAmort()" style="height:36px;width:100%">+ Adicionar</button></div>
+        <div class="field" style="justify-content:flex-end"><button onclick="limparAmorts()" class="btn-danger" style="height:36px;width:100%">✕ Limpar tudo</button></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px">
+        Digite o número da parcela <strong>ou</strong> o mês/ano (ex: <code style="background:var(--surface3);padding:1px 4px;border-radius:3px">03/2028</code> — requer data de início preenchida).
+      </div>
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin:12px 0 6px">Agenda</div>
+      <div class="amort-list" id="amort-list">
+        <div class="amort-empty" id="amort-empty">Nenhuma amortização adicionada.</div>
+      </div>
+    </div>
+    <div id="amort-resultado" class="info-result"></div>
+  </div>
+
+  <!-- CONSULTA DE SALDO -->
+  <div class="section">
+    <div class="section-title">Consulta de saldo devedor</div>
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:160px"><label>Parcela nº — ou MM/AAAA</label><input type="text" id="consulta-parcela" placeholder="ex: 180 ou 06/2033"></div>
+      <button onclick="consultarSaldo()" style="height:36px;white-space:nowrap">🔍 Consultar saldo</button>
+    </div>
+    <div id="consulta-resultado" style="display:none;margin-top:10px;font-size:13px;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);border-left:3px solid var(--blue)"></div>
+  </div>
+
+  <!-- MÉTRICAS -->
+  <div class="section">
+    <div class="header-row">
+      <div class="section-title">Resumo do financiamento</div>
+      <button class="btn-ghost no-print" onclick="abrirRelatorio('resumo')" style="font-size:11px;padding:5px 12px">&#128202; Relatório completo</button>
+    </div>
+    <div class="grid6">
+      <div class="metric"><div class="lbl">1ª parcela</div><div class="val blue" id="m-parcela1">—</div></div>
+      <div class="metric"><div class="lbl">Prazo efetivo</div><div class="val" id="m-prazo">—</div></div>
+      <div class="metric"><div class="lbl">Total pago</div><div class="val red" id="m-total">—</div></div>
+      <div class="metric"><div class="lbl">Total juros</div><div class="val red" id="m-juros">—</div></div>
+      <div class="metric"><div class="lbl">Total TR</div><div class="val amber" id="m-tr">—</div></div>
+      <div class="metric"><div class="lbl">CEA (a.a.)</div><div class="val green" id="m-cea">—</div></div>
+    </div>
+    <div class="cet-box" id="cet-box">
+      <div class="cet-label">📊 Custo Efetivo Anual — CEA / CET</div>
+      <div class="cet-grid" id="cet-grid"></div>
+    </div>
+  </div>
+
+  <!-- GRÁFICO -->
+  <div class="section">
+    <div class="header-row">
+      <div class="section-title">Evolução do saldo</div>
+      <span style="font-size:12px;color:var(--text3)" id="prazo-info"></span>
+    </div>
+    <div class="chart-wrap"><canvas id="grafico" role="img"></canvas></div>
+    <div class="legend-row">
+      <span><span class="ldot" style="background:#4A90D9"></span>Saldo devedor</span>
+      <span><span class="ldot" style="background:transparent;border-top:2px dashed #E06060;height:0;margin-top:1px"></span>Juros</span>
+      <span><span class="ldot" style="background:transparent;border-top:2px dashed #6AAF36;height:0;margin-top:1px"></span>Amortização</span>
+      <span><span class="ldot" style="background:#D4892A"></span>Amort. extra ▼</span>
+    </div>
+  </div>
+
+  <!-- TABELA -->
+  <div class="section">
+    <div class="header-row">
+      <div class="section-title">Tabela de parcelas</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="filter-row">
+          <span style="font-size:11px;color:var(--text3)">Mostrar:</span>
+          <button class="filter-btn active" onclick="filtrarTabela('todas',this)">Todas</button>
+          <button class="filter-btn" onclick="filtrarTabela('amort',this)">Só extras</button>
+          <button class="filter-btn" onclick="filtrarTabela('12',this)">A cada 12 meses</button>
+          <button class="filter-btn" onclick="filtrarTabela('60',this)">A cada 60 meses</button>
+        </div>
+        <span style="font-size:11px;color:var(--text3)" id="total-parcelas"></span>
+        <button class="btn-ghost no-print" onclick="abrirRelatorio('anual')" style="font-size:11px;padding:5px 12px">Relatório anual</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:center">Nº</th>
+            <th style="text-align:left">Competência</th>
+            <th>Saldo anterior</th>
+            <th>TR (R$)</th>
+            <th>Juros</th>
+            <th>Amort. normal</th>
+            <th>Amort. extra</th>
+            <th>Total pago</th>
+            <th>Saldo restante</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-body"></tbody>
+      </table>
+    </div>
+  </div>
+
 </div>
 
-<div class="wrap panel" id="tab-vend" hidden>
-  <div class="two">
-    <div class="stack">
-      <section class="card">
-        <div class="sec">
-          <h2>Meta do mês</h2>
-          <div class="fields">
-            <div class="field"><label for="vMeta">Quanto quero ganhar</label><div class="ctl"><input id="vMeta" type="number" inputmode="decimal" min="0" step="50" value="1000"><span class="u">R$/mês</span></div></div>
-            <div class="field"><label for="vConta">A meta conta</label><div class="ctl"><select id="vConta"><option value="pl">Meu pagamento + lucro</option><option value="p">Só meu pagamento</option></select></div></div>
-            <div class="field"><label for="vHoras">Horas de trabalho por mês</label><div class="ctl"><input id="vHoras" type="number" inputmode="decimal" min="0" step="1" value="35"><span class="u">h</span></div><span class="hint">Seu tempo manual, sem contar a impressora</span></div>
-          </div>
-          <div class="meter" id="vMeter" role="img" aria-label="Progresso da meta"><i id="vBar"></i></div>
-          <div id="vProg" style="font-weight:600"></div>
-          <h2>Caixinhas do mês</h2>
-          <div class="boxes">
-            <div class="box"><div class="bt">Reposição</div><div class="bv" id="vb-rep"></div><div class="bd">Separe para comprar material de novo.</div></div>
-            <div class="box"><div class="bt">Seu pagamento</div><div class="bv" id="vb-mo"></div><div class="bd">O que vale o seu tempo.</div></div>
-            <div class="box luc"><div class="bt">Lucro</div><div class="bv" id="vb-luc"></div><div class="bd">Reinvista, guarde ou retire.</div></div>
-          </div>
-          <div class="tax-line"><span>Taxas e impostos do mês</span><span id="vb-tax"></span></div>
-          <div class="tax-line"><span>Faturamento do mês</span><span id="vb-fat"></span></div>
-        </div>
-      </section>
-      <section class="card">
-        <div class="sec">
-          <h2>Registrar venda</h2>
-          <div class="fields">
-            <div class="field"><label for="vSel">Produto</label><div class="ctl"><select id="vSel"></select></div></div>
-            <div class="field"><label for="vQtd">Quantidade</label><div class="ctl"><input id="vQtd" type="number" inputmode="numeric" min="1" step="1" value="1"><span class="u">un</span></div></div>
-            <div class="field"><label for="vPreco">Preço cobrado, por peça</label><div class="ctl"><input id="vPreco" type="number" inputmode="decimal" min="0" step="0.5"><span class="u">R$</span></div><span class="hint">Já vem com o preço calculado. Mude se vendeu por outro valor.</span></div>
-            <div class="field"><label for="vData">Data</label><div class="ctl"><input id="vData" type="date"></div></div>
-          </div>
-          <div><button class="btn" id="vAdd" type="button">Registrar venda</button></div>
-          <p class="hint" id="vMsg" role="status" style="margin:0"></p>
-        </div>
-      </section>
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="fecharModalFora(event)">
+  <div class="modal">
+    <button class="modal-close no-print" onclick="fecharRelatorio()">&#x2715;</button>
+    <h2 id="modal-titulo">Relatório de Gestão</h2>
+    <div class="modal-sub" id="modal-sub"></div>
+
+    <div class="rtabs no-print">
+      <button class="rtab" onclick="trocarAba('resumo')">Resumo executivo</button>
+      <button class="rtab" onclick="trocarAba('anual')">Evolução anual</button>
+      <button class="rtab" onclick="trocarAba('amortizacoes')">Amortizações</button>
+      <button class="rtab" onclick="trocarAba('comparativo')">Comparativo</button>
+      <button class="rtab" onclick="trocarAba('cenarios')">Cenários A vs B</button>
     </div>
-    <div class="stack">
-      <section class="card">
-        <div class="sec">
-          <h2>Vendas do mês</h2>
-          <div class="fields"><div class="field"><label for="vMes">Mês</label><div class="ctl"><input id="vMes" type="month" placeholder="AAAA-MM"></div></div></div>
-          <div class="scroll">
-            <table class="ptable">
-              <thead><tr><th>Data</th><th>Produto</th><th>Qtd</th><th>Preço</th><th>Seu ganho</th><th></th></tr></thead>
-              <tbody id="vRows"></tbody>
-            </table>
+
+    <div class="rpanel" id="panel-resumo">
+      <div class="rcards" id="rg-cards"></div>
+      <div class="rsec"><h4>Composição do custo total</h4><div class="chart-sm"><canvas id="grafico-pizza"></canvas></div></div>
+      <div class="rsec"><h4>Indicadores — CEA / CET</h4><div class="rtbl-wrap"><table class="rtbl" id="tbl-indicadores"></table></div></div>
+    </div>
+
+    <div class="rpanel" id="panel-anual">
+      <div class="rsec"><h4>Resumo por ano</h4><div class="rtbl-wrap scroll"><table class="rtbl" id="tbl-anual"></table></div></div>
+    </div>
+
+    <div class="rpanel" id="panel-amortizacoes">
+      <div class="rsec"><h4>Agenda e impacto de cada amortização</h4><div class="rtbl-wrap"><table class="rtbl" id="tbl-amortizacoes"></table></div></div>
+      <div class="rsec"><h4>Saldo devedor — com vs. sem amortizações</h4><div class="chart-sm"><canvas id="grafico-comp"></canvas></div></div>
+    </div>
+
+    <div class="rpanel" id="panel-comparativo">
+      <div class="rsec"><h4>Cenários: com e sem amortizações</h4><div class="rcards" id="rg-comp"></div></div>
+      <div class="rsec"><h4>Saldo por ano — comparativo</h4><div class="rtbl-wrap scroll"><table class="rtbl" id="tbl-comp"></table></div></div>
+    </div>
+
+    <div class="rpanel" id="panel-cenarios">
+      <div class="rsec">
+        <h4>Compare dois perfis de amortização extraordinária</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+          <div class="comp-cenario">
+            <h5>🔵 Cenário A — atual</h5>
+            <div id="cen-a-info" style="font-size:12px;color:var(--text2)">Configuração atual do simulador</div>
           </div>
-          <p class="hint" id="vNote" style="margin:0"></p>
-        </div>
-      </section>
-      <section class="card">
-        <div class="sec">
-          <h2>Peças para bater a meta</h2>
-          <p class="sub" style="margin:0">Se você vendesse só um produto, quantas peças por mês seriam necessárias.</p>
-          <div class="scroll">
-            <table class="ptable">
-              <thead><tr><th>Produto</th><th>Ganho por peça</th><th>Peças por mês</th><th>Impressão no mês</th><th>Seu trabalho no mês</th></tr></thead>
-              <tbody id="vMetaRows"></tbody>
-            </table>
+          <div class="comp-cenario" style="border-color:rgba(106,175,54,.3)">
+            <h5 style="color:#6AAF36">🟢 Cenário B — alternativo</h5>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div class="grid2">
+                <div class="field"><label>Amort. extra (R$)</label><input type="number" id="cen-b-valor" value="30000" min="0" step="1000"></div>
+                <div class="field"><label>A partir da parcela</label><input type="number" id="cen-b-parcela" value="24" min="1"></div>
+              </div>
+              <div class="grid2">
+                <div class="field"><label>Repetir a cada N meses (0 = não)</label><input type="number" id="cen-b-freq" value="0" min="0"></div>
+                <div class="field"><label>Modo</label>
+                  <select id="cen-b-modo"><option value="prazo">Reduzir prazo</option><option value="valor">Reduzir parcela</option></select>
+                </div>
+              </div>
+              <button onclick="calcularCenarioB()" style="height:32px">▶ Calcular Cenário B</button>
+            </div>
           </div>
-          <p class="hint" id="vHint" style="margin:0"></p>
         </div>
-      </section>
+        <div id="cen-resultado" style="display:none">
+          <div class="rcards" id="rg-cenarios"></div>
+          <div class="rsec"><h4>Comparativo detalhado por ano</h4><div class="rtbl-wrap scroll"><table class="rtbl" id="tbl-cenarios"></table></div></div>
+          <div class="rsec" style="margin-top:12px"><h4>Evolução do saldo — A vs B</h4><div class="chart-sm"><canvas id="grafico-cenarios"></canvas></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer no-print">
+      <button onclick="exportarCSV()">&#128190; Exportar CSV</button>
+      <button onclick="window.print()">&#128438; Imprimir / PDF</button>
+      <button onclick="fecharRelatorio()">Fechar</button>
     </div>
   </div>
 </div>
 
 <script>
-var SECTIONS = [
-  { t: "Peça", s: "Números que o seu fatiador mostra (Bambu Studio, OrcaSlicer, Cura, PrusaSlicer).", f: [
-    { id: "peso", l: "Peso total", u: "g", v: 85, min: 0, step: 1, hint: "Peça mais suportes" },
-    { id: "purga", l: "Purga e torre de cor", u: "g", v: 0, min: 0, step: 1, hint: "Só em impressão multicor" },
-    { id: "h", l: "Tempo, horas", u: "h", v: 4, min: 0, step: 1 },
-    { id: "min", l: "Tempo, minutos", u: "min", v: 30, min: 0, step: 5 },
-    { id: "n", l: "Peças por impressão", u: "un", v: 1, min: 1, step: 1, hint: "Quantas saem da mesma placa" }
-  ]},
-  { t: "Material e acabamento", s: "Escolha um tipo para preencher um preço de exemplo e ajuste ao que você paga.", mat: true, f: [
-    { id: "precoKg", l: "Preço do filamento", u: "R$/kg", v: 100, min: 0, step: 1 },
-    { id: "minManual", l: "Tempo manual por impressão", u: "min", v: 15, min: 0, step: 5, hint: "Retirar, tirar suportes, lixar" },
-    { id: "emb", l: "Embalagem por peça", u: "R$", v: 3, min: 0, step: 0.5 }
-  ]},
-  { t: "Impressora", g: true, modelo: true, s: "Custo da máquina diluído a cada hora de impressão.", f: [
-    { id: "precoMaq", l: "Preço da impressora", u: "R$", v: 2500, min: 0, step: 50 },
-    { id: "vida", l: "Vida útil estimada", u: "h", v: 4000, min: 1, step: 100 },
-    { id: "manut", l: "Manutenção e peças", u: "R$/h", v: 0.25, min: 0, step: 0.05, hint: "Bico, correias, mesa" },
-    { id: "watts", l: "Consumo médio", u: "W", v: 100, min: 0, step: 5, hint: "Estimativa; um medidor de tomada dá o valor real" },
-    { id: "tarifa", l: "Tarifa de energia", u: "R$/kWh", v: 0.9, min: 0, step: 0.05, hint: "Veja na sua conta de luz" }
-  ]},
-  { t: "Seu trabalho e falhas", g: true, s: "Seu valor por hora e a taxa de impressões perdidas.", f: [
-    { id: "horaMO", l: "Valor da sua hora", u: "R$/h", v: 25, min: 0, step: 1 },
-    { id: "falha", l: "Taxa de falhas", u: "%", v: 8, min: 0, step: 1, hint: "Impressões perdidas" }
-  ]},
-  { t: "Venda", g: true, s: "Margem desejada e o que o canal de venda cobra.", sell: true, f: [
-    { id: "margem", l: "Margem de lucro", u: "%", v: 40, min: 0, max: 90, step: 1 },
-    { id: "taxa", l: "Taxas e impostos", u: "% do preço", v: 10, min: 0, max: 90, step: 1, hint: "Comissão do marketplace, imposto" },
-    { id: "fixa", l: "Taxa fixa por venda", u: "R$", v: 0, min: 0, step: 0.5 }
-  ]}
-];
-var MATS = [ { n: "PLA", p: 100 }, { n: "PETG", p: 110 }, { n: "TPU", p: 150 } ];
-/* Valores de exemplo (preço no Brasil varia). Volume e consumo são aproximados. */
-var PRINTERS = [
-  { id: "a1mini", nome: "Bambu Lab A1 Mini", vol: "180 × 180 × 180 mm", v: { precoMaq: 2500, vida: 4000, manut: 0.25, watts: 100 } },
-  { id: "a1", nome: "Bambu Lab A1", vol: "256 × 256 × 256 mm", v: { precoMaq: 3800, vida: 4000, manut: 0.3, watts: 130 } },
-  { id: "p1s", nome: "Bambu Lab P1S", vol: "256 × 256 × 256 mm", v: { precoMaq: 6500, vida: 5000, manut: 0.4, watts: 170 } },
-  { id: "x1c", nome: "Bambu Lab X1 Carbon", vol: "256 × 256 × 256 mm", v: { precoMaq: 9500, vida: 5000, manut: 0.45, watts: 180 } },
-  { id: "k1", nome: "Creality K1", vol: "220 × 220 × 250 mm", v: { precoMaq: 2800, vida: 3500, manut: 0.3, watts: 140 } },
-  { id: "e3v3se", nome: "Creality Ender-3 V3 SE", vol: "220 × 220 × 250 mm", v: { precoMaq: 1200, vida: 3000, manut: 0.2, watts: 80 } },
-  { id: "n4pro", nome: "Elegoo Neptune 4 Pro", vol: "225 × 225 × 265 mm", v: { precoMaq: 1800, vida: 3000, manut: 0.2, watts: 100 } },
-  { id: "outra", nome: "Outra (personalizada)", vol: "", v: null }
-];
-function printer(id) { return PRINTERS.filter(function (p) { return p.id === id; })[0] || PRINTERS[PRINTERS.length - 1]; }
-function modeloHtml() {
-  var o = PRINTERS.map(function (p) { return '<option value="' + p.id + '">' + p.nome + '</option>'; }).join("");
-  return '<div class="field" style="margin-bottom:12px"><label for="modelo">Modelo da impressora</label><div class="ctl"><select id="modelo">' + o + '</select></div><span class="hint" id="modeloHint"></span></div>';
-}
-function updateModeloUi() {
-  var p = printer(state.modelo);
-  $("tagModelo").textContent = p.id === "outra" ? "Impressora personalizada" : p.nome;
-  $("tagVolume").textContent = p.vol; $("tagVolume").hidden = !p.vol;
-  $("modeloHint").textContent = p.v ? "Valores de exemplo para este modelo. O preço varia: ajuste ao que você pagou." : "Preencha abaixo os dados da sua impressora.";
-}
-function applyModelo(id, fromUser) {
-  var p = printer(id); state.modelo = p.id; $("modelo").value = p.id;
-  if (fromUser && p.v) { Object.keys(p.v).forEach(function (k) { $(k).value = p.v[k]; }); readAll(); }
-  updateModeloUi(); render(); if (fromUser) onGenChange();
-}
-var KEY = "precificacao-a1mini-v1";
-var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-var pct = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
-var $ = function (id) { return document.getElementById(id); };
-var DEFAULTS = {};
-SECTIONS.forEach(function (s) { s.f.forEach(function (f) { DEFAULTS[f.id] = f.v; }); });
-var GENERAL_KEYS = [], PRODUCT_KEYS = [];
-SECTIONS.forEach(function (s) { s.f.forEach(function (f) { (s.g ? GENERAL_KEYS : PRODUCT_KEYS).push(f.id); }); });
+var graficoInst=null, graficoPizza=null, graficoComp=null, graficoCenarios=null;
+var modoAmort='prazo', dadosBase=null, listaAmorts=[], listaTR=[], ultimaTabela=[];
+var filtroAtivo='todas';
 
-function load() {
-  try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o) return Object.assign({}, DEFAULTS, o); } catch (e) {}
-  return Object.assign({}, DEFAULTS);
+// ── Persistência ──────────────────────────────────────────────────────────
+var STORAGE_KEY='simulador_emprestimo_v3';
+function salvarEstado(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({
+      params:{
+        principal:document.getElementById('principal').value,
+        prazo:document.getElementById('prazo').value,
+        taxa:document.getElementById('taxa').value,
+        tr:document.getElementById('tr').value,
+        sistema:document.getElementById('sistema').value,
+        dataInicio:document.getElementById('dataInicio').value,
+        intervaloMin:document.getElementById('intervaloMin').value
+      },
+      modoAmort,listaAmorts,listaTR
+    }));
+    mostrarIndicadorSalvo();
+  }catch(e){}
 }
-function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+function carregarEstado(){
+  try{
+    var raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return false;
+    var estado=JSON.parse(raw);
+    var p=estado.params||{};
+    if(p.principal)    document.getElementById('principal').value=p.principal;
+    if(p.prazo)        document.getElementById('prazo').value=p.prazo;
+    if(p.taxa)         document.getElementById('taxa').value=p.taxa;
+    if(p.tr)           document.getElementById('tr').value=p.tr;
+    if(p.sistema)      document.getElementById('sistema').value=p.sistema;
+    if(p.dataInicio)   document.getElementById('dataInicio').value=p.dataInicio;
+    if(p.intervaloMin) document.getElementById('intervaloMin').value=p.intervaloMin;
+    if(estado.modoAmort) setModo(estado.modoAmort);
+    if(Array.isArray(estado.listaAmorts)) listaAmorts=estado.listaAmorts;
+    if(Array.isArray(estado.listaTR))     listaTR=estado.listaTR;
+    return true;
+  }catch(e){return false;}
+}
+function limparEstadoSalvo(){try{localStorage.removeItem(STORAGE_KEY);}catch(e){}}
+function mostrarIndicadorSalvo(){
+  var el=document.getElementById('indicador-salvo');
+  if(!el) return;
+  el.style.opacity='1';
+  clearTimeout(el._t);
+  el._t=setTimeout(function(){el.style.opacity='0';},2000);
+}
 
-var state = load();
+// ── Formatação ────────────────────────────────────────────────────────────
+var MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function fmt(v){return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtN(v){return v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtK(v){
+  var a=Math.abs(v);
+  if(a>=1e6) return 'R$ '+(v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'M';
+  if(a>=1e3) return 'R$ '+(v/1e3).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'k';
+  return fmt(v);
+}
+function labelParcela(n,dataInicioStr){
+  if(!dataInicioStr) return String(n);
+  try{
+    var parts=dataInicioStr.split('-');
+    var ano=parseInt(parts[0]),mes=parseInt(parts[1]);
+    var d=new Date(ano,mes-1+n-1);
+    return MESES[d.getMonth()]+'/'+d.getFullYear();
+  }catch(e){return String(n);}
+}
+function dataParaParcela(textoData,dataInicioStr){
+  if(!dataInicioStr) return null;
+  var m=textoData.match(/^(\d{1,2})\/(\d{4})$/);
+  if(!m) return null;
+  var mes=parseInt(m[1]),ano=parseInt(m[2]);
+  var parts=dataInicioStr.split('-');
+  var anoI=parseInt(parts[0]),mesI=parseInt(parts[1]);
+  var diff=(ano-anoI)*12+(mes-mesI)+1;
+  return diff>=1?diff:null;
+}
+function resolverParcela(texto){
+  var t=texto.trim();
+  if(/^\d+$/.test(t)) return parseInt(t);
+  var dataInicio=document.getElementById('dataInicio').value;
+  if(!dataInicio){alert('Preencha a "Data de início do contrato" para usar datas (ex: 03/2028).');return null;}
+  var p=dataParaParcela(t,dataInicio);
+  if(!p){alert('Formato inválido. Use número da parcela ou MM/AAAA (ex: 03/2028).');return null;}
+  return p;
+}
 
-function build() {
-  var form = $("form"), html = '<fieldset><legend>Produto</legend><p class="sub">Dê um nome para guardar os dados desta peça. O preço dela sempre usa os custos gerais atuais.</p><div class="field"><label for="nome">Nome do produto</label><div class="ctl"><input id="nome" type="text" maxlength="80" autocomplete="off" placeholder="Ex.: Suporte de fone de ouvido"></div></div><div class="pbtns"><button class="btn" id="save" type="button">Salvar produto</button><button class="btn ghost" id="novo" type="button">Novo produto</button></div><p class="hint" id="saveMsg" role="status" style="margin:8px 0 0"></p></fieldset>';
-  SECTIONS.forEach(function (s) {
-    if (s.g && s === SECTIONS.filter(function (x) { return x.g; })[0]) {
-      html += '<details class="card gen" id="gen" open><summary><span>Custos gerais</span><span class="count">valem para todos os produtos</span></summary><div class="genbody"><p class="hint">Preencha uma vez. Ao mudar um valor aqui, o preço de todos os produtos salvos é recalculado.</p>';
+// ── TR variável ───────────────────────────────────────────────────────────
+function adicionarTR(){
+  var parc=parseInt(document.getElementById('tr-parc').value);
+  var taxa=parseFloat(document.getElementById('tr-taxa').value);
+  if(!parc||isNaN(taxa)){alert('Informe parcela e TR válidos.');return;}
+  listaTR=listaTR.filter(function(t){return t.parcela!==parc;});
+  listaTR.push({parcela:parc,tr:taxa/100});
+  listaTR.sort(function(a,b){return a.parcela-b.parcela;});
+  renderizarTR();
+  salvarEstado();
+  document.getElementById('tr-parc').value='';
+  document.getElementById('tr-taxa').value='';
+}
+function removerTR(idx){
+  listaTR.splice(idx,1);
+  renderizarTR();
+  salvarEstado();
+}
+function renderizarTR(){
+  var c=document.getElementById('tr-lista');
+  if(listaTR.length===0){c.innerHTML='';return;}
+  c.innerHTML=listaTR.map(function(t,i){
+    return '<div class="tr-item"><span style="color:var(--blue-text);font-weight:700;min-width:90px">Parcela &ge; '+t.parcela+'&ordf;</span><span>TR = <strong>'+(t.tr*100).toFixed(4)+'%</strong> a.m.</span><button class="btn-sm btn-danger" onclick="removerTR('+i+')" style="margin-left:auto">&#x2715;</button></div>';
+  }).join('');
+}
+function getTRLocal(n,trBase,listaTRVar){
+  var tr=trBase;
+  if(!listaTRVar||!listaTRVar.length) return tr;
+  for(var i=0;i<listaTRVar.length;i++){
+    if(n>=listaTRVar[i].parcela) tr=listaTRVar[i].tr;
+  }
+  return tr;
+}
+
+// ── Helpers cálculo ────────────────────────────────────────────────────────
+function calcPMT(saldo,taxa,prazo){
+  if(taxa===0||prazo<=0) return saldo/Math.max(prazo,1);
+  return saldo*(taxa*Math.pow(1+taxa,prazo))/(Math.pow(1+taxa,prazo)-1);
+}
+
+// ── Modo ───────────────────────────────────────────────────────────────────
+function setModo(m){
+  modoAmort=m;
+  document.getElementById('modo-prazo').classList.toggle('active',m==='prazo');
+  document.getElementById('modo-valor').classList.toggle('active',m==='valor');
+}
+
+// ── Novo cenário ────────────────────────────────────────────────────────────
+function novoCenario(){
+  if(!confirm('Iniciar novo cenário? Os dados atuais serão apagados.')) return;
+  limparEstadoSalvo();
+  listaAmorts=[];listaTR=[];
+  renderizarLista();renderizarTR();
+  document.getElementById('principal').value='300000';
+  document.getElementById('prazo').value='360';
+  document.getElementById('taxa').value='0.80';
+  document.getElementById('tr').value='0.10';
+  document.getElementById('sistema').value='price';
+  document.getElementById('dataInicio').value='';
+  document.getElementById('intervaloMin').value='24';
+  setModo('prazo');
+  dadosBase=null;ultimaTabela=[];
+  document.getElementById('amort-resultado').style.display='none';
+  document.getElementById('tabela-body').innerHTML='';
+  ['m-parcela1','m-prazo','m-total','m-juros','m-tr','m-cea'].forEach(function(id){document.getElementById(id).textContent='—';});
+  document.getElementById('total-parcelas').textContent='';
+  document.getElementById('prazo-info').textContent='';
+  document.getElementById('cet-box').style.display='none';
+  document.getElementById('consulta-resultado').style.display='none';
+  if(graficoInst){graficoInst.destroy();graficoInst=null;}
+}
+
+// ── Gerenciar amortizações ─────────────────────────────────────────────────
+function adicionarAmort(){
+  if(!dadosBase){alert('Calcule o empréstimo primeiro.');return;}
+  var textoParc=document.getElementById('amort-parcela').value;
+  var parcela=resolverParcela(textoParc);
+  if(!parcela) return;
+  var valor=parseFloat(document.getElementById('amort-valor').value);
+  if(!valor||valor<=0){alert('Informe um valor válido.');return;}
+  var intervalo=parseInt(document.getElementById('intervaloMin').value)||24;
+  var conflito=null;
+  for(var i=0;i<listaAmorts.length;i++){
+    if(Math.abs(listaAmorts[i].parcela-parcela)<intervalo){conflito=listaAmorts[i];break;}
+  }
+  if(conflito){
+    document.getElementById('aviso-intervalo').style.display='inline-block';
+    alert('Intervalo mínimo de '+intervalo+' meses entre amortizações.\nConflito com a parcela '+conflito.parcela+'.');
+    return;
+  }
+  document.getElementById('aviso-intervalo').style.display='none';
+  for(var j=0;j<listaAmorts.length;j++){
+    if(listaAmorts[j].parcela===parcela){alert('Já existe amortização na parcela '+parcela+'.');return;}
+  }
+  listaAmorts.push({parcela:parcela,valor:valor,modo:modoAmort});
+  listaAmorts.sort(function(a,b){return a.parcela-b.parcela;});
+  renderizarLista();
+  recalcularComAmorts();
+  salvarEstado();
+  var dataInicio=document.getElementById('dataInicio').value;
+  var proxParc=Number(parcela)+intervalo;
+  if(dataInicio){
+    document.getElementById('amort-parcela').value=labelParcela(proxParc,dataInicio);
+  }else{
+    document.getElementById('amort-parcela').value=proxParc;
+  }
+}
+function removerAmort(idx){
+  listaAmorts.splice(idx,1);
+  renderizarLista();
+  recalcularComAmorts();
+  salvarEstado();
+}
+function limparAmorts(){
+  if(listaAmorts.length>0&&!confirm('Remover todas as amortizações?')) return;
+  listaAmorts=[];
+  document.getElementById('aviso-intervalo').style.display='none';
+  renderizarLista();
+  recalcularComAmorts();
+  salvarEstado();
+}
+function renderizarLista(){
+  var container=document.getElementById('amort-list');
+  var items=container.querySelectorAll('.amort-item');
+  for(var i=0;i<items.length;i++) items[i].remove();
+  var empty=document.getElementById('amort-empty');
+  if(listaAmorts.length===0){empty.style.display='block';return;}
+  empty.style.display='none';
+  var dataInicio=dadosBase?dadosBase.dataInicio:'';
+  listaAmorts.forEach(function(a,idx){
+    var lbl=dataInicio?' — '+labelParcela(a.parcela,dataInicio):'';
+    var div=document.createElement('div');
+    div.className='amort-item';
+    div.innerHTML='<span class="ai-num">'+a.parcela+'ª'+lbl+'</span><span class="ai-label">Amortização extraordinária</span><span class="ai-val">'+fmt(a.valor)+'</span><span class="ai-modo '+(a.modo)+'">'+(a.modo==='prazo'?'Reduz prazo':'Reduz parcela')+'</span><button class="btn-sm btn-danger" onclick="removerAmort('+idx+')">&#x2715;</button>';
+    container.appendChild(div);
+  });
+}
+
+// ── Algoritmo de cálculo ───────────────────────────────────────────────────
+function calcularTabela(principal,prazo,taxaMensal,trBase,sistema,amorts,listaTRVar){
+  var parcelas=[],saldo=principal,i=taxaMensal;
+  var baseIEf=(1+i)*(1+trBase)-1;
+  var pmt=sistema==='price'?calcPMT(principal,baseIEf,prazo):0;
+  var amortFixaSAC=sistema==='sac'?principal/prazo:0;
+  var parcRestSAC=prazo;
+  var amMap={};
+  if(amorts) amorts.forEach(function(a){amMap[a.parcela]=a;});
+
+  for(var n=1;n<=600;n++){
+    if(saldo<=0.005) break;
+    var tr=getTRLocal(n,trBase,listaTRVar);
+    var trValor=saldo*tr;
+    var saldoCorr=saldo+trValor;
+    var juros=saldo*i;
+    var amort,parcela;
+    if(sistema==='price'){
+      amort=pmt-juros;
+      if(amort<0) amort=0;
+      if(amort>saldoCorr) amort=saldoCorr;
+      parcela=juros+amort;
+    }else{
+      // SAC: amortização fixa, última parcela liquida o saldo
+      amort=(parcRestSAC<=1)?saldoCorr:Math.min(amortFixaSAC,saldoCorr);
+      parcela=juros+amort;
+      parcRestSAC=Math.max(0,parcRestSAC-1);
     }
-    html += '<fieldset><legend>' + s.t + '</legend><p class="sub">' + s.s + '</p>';
-    if (s.mat) {
-      html += '<div class="seg" id="mats">';
-      MATS.forEach(function (m, i) { html += '<button type="button" data-i="' + i + '" aria-pressed="false">' + m.n + '</button>'; });
-      html += '</div>';
+    var saldoDepois=Math.max(0,saldoCorr-amort);
+    var extraVal=0,isExtra=false;
+    if(amMap[n]){
+      var ae=amMap[n];
+      isExtra=true;
+      extraVal=Math.min(ae.valor,saldoDepois);
+      saldoDepois=Math.max(0,saldoDepois-extraVal);
+      if(saldoDepois>0.005){
+        // parcRestSAC já foi decrementado acima; representa o prazo restante após esta parcela
+        var restante=parcRestSAC;
+        if(sistema==='price'){
+          if(ae.modo==='valor'&&restante>0){
+            var trN=getTRLocal(n+1,trBase,listaTRVar);
+            var iEfN=(1+i)*(1+trN)-1;
+            pmt=calcPMT(saldoDepois,iEfN,restante);
+          }
+        }else{
+          if(restante>0){
+            if(ae.modo==='prazo'){
+              // Mantém a amortização fixa atual → prazo cai automaticamente
+              // Recalcula quantas parcelas restam para zerar o saldo com amortFixaSAC atual
+              var novosPrazos=Math.ceil(saldoDepois/amortFixaSAC);
+              parcRestSAC=Math.max(1,novosPrazos);
+              // amortFixaSAC permanece igual — prazo é que reduz
+            }else{
+              // modo 'valor': mantém prazo, reduz amort fixa
+              amortFixaSAC=saldoDepois/restante;
+              parcRestSAC=restante;
+            }
+          }
+        }
+      }
     }
-    if (s.modelo) html += modeloHtml();
-    html += '<div class="fields">';
-    s.f.forEach(function (f) {
-      html += '<div class="field"><label for="' + f.id + '">' + f.l + '</label><div class="ctl"><input id="' + f.id + '" type="number" inputmode="decimal" min="' + f.min + '"' +
-        (f.max != null ? ' max="' + f.max + '"' : '') + ' step="' + f.step + '" value="' + state[f.id] + '"><span class="u">' + f.u + '</span></div>' +
-        (f.hint ? '<span class="hint">' + f.hint + '</span>' : '') + '</div>';
-    });
-    html += '</div>';
-    if (s.sell) html += '<input id="margemRange" type="range" min="0" max="90" step="1" aria-label="Ajustar margem de lucro" value="' + state.margem + '">';
-    html += '</fieldset>';
-  });
-  html += '<p class="hint" id="genMsg" role="status" style="margin:0"></p></div></details>';
-  form.innerHTML = html;
-  $("nome").value = state.nome || "";
-  $("modelo").value = state.modelo; updateModeloUi();
-  form.addEventListener("input", function (e) {
-    var t = e.target;
-    if (t.id === "modelo") { applyModelo(t.value, true); return; }
-    if (t.id === "nome") { state.nome = t.value; save(state); updateSaveLabel(); return; }
-    if (t.id === "margemRange") { $("margem").value = t.value; }
-    if (DEFAULTS.hasOwnProperty(t.id) || t.id === "margemRange") { readAll(); if (t.id === "margem") $("margemRange").value = t.value; render(); if (GENERAL_KEYS.indexOf(t.id) >= 0 || t.id === "margemRange") onGenChange(); }
-  });
-  $("mats").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    $("precoKg").value = MATS[+b.dataset.i].p; readAll(); render();
+    parcelas.push({n:n,saldoAntes:saldo,trValor:trValor,juros:juros,amort:amort,extraVal:extraVal,parcela:parcela,saldoRestante:saldoDepois,isExtra:isExtra});
+    saldo=saldoDepois;
+    if(saldo<0.005) break;
+  }
+  return parcelas;
+}
+
+// ── CEA via Newton-Raphson ──────────────────────────────────────────────────
+function calcCEA(principal,parcelas,totalExtra){
+  var fluxo=[principal];
+  parcelas.forEach(function(p){fluxo.push(-(p.parcela+p.extraVal));});
+  var r=0.01;
+  for(var it=0;it<100;it++){
+    var f=0,df=0;
+    for(var t=0;t<fluxo.length;t++){
+      var fator=Math.pow(1+r,t);
+      f+=fluxo[t]/fator;
+      df-=t*fluxo[t]/((1+r)*fator);
+    }
+    if(Math.abs(df)<1e-12) break;
+    var r2=r-f/df;
+    if(Math.abs(r2-r)<1e-10){r=r2;break;}
+    r=r2;
+    if(r<=-0.9999){r=0.01;break;}
+  }
+  return{tirMensal:r,tirAnual:Math.pow(1+r,12)-1};
+}
+
+// ── Calcular (botão) ────────────────────────────────────────────────────────
+function calcular(manterAmorts){
+  var principal=parseFloat(document.getElementById('principal').value);
+  var prazo=parseInt(document.getElementById('prazo').value);
+  var taxa=parseFloat(document.getElementById('taxa').value)/100;
+  var tr=parseFloat(document.getElementById('tr').value)/100;
+  var sistema=document.getElementById('sistema').value;
+  var dataInicio=document.getElementById('dataInicio').value;
+  var intervalo=parseInt(document.getElementById('intervaloMin').value)||24;
+  if(!principal||!prazo||!taxa) return;
+  dadosBase={principal:principal,prazo:prazo,taxa:taxa,tr:tr,sistema:sistema,dataInicio:dataInicio,intervalo:intervalo};
+  if(!manterAmorts) listaAmorts=[];
+  renderizarLista();
+  salvarEstado();
+  recalcularComAmorts();
+}
+
+// ── Recalcular ──────────────────────────────────────────────────────────────
+function recalcularComAmorts(){
+  if(!dadosBase){calcular();return;}
+  var p=dadosBase;
+  ultimaTabela=calcularTabela(p.principal,p.prazo,p.taxa,p.tr,p.sistema,listaAmorts,listaTR);
+
+  if(listaAmorts.length>0){
+    var sem=calcularTabela(p.principal,p.prazo,p.taxa,p.tr,p.sistema,[],listaTR);
+    var totalSem=sem.reduce(function(a,x){return a+x.parcela;},0);
+    var totalCom=ultimaTabela.reduce(function(a,x){return a+x.parcela;},0);
+    var totalEx=listaAmorts.reduce(function(a,x){return a+x.valor;},0);
+    var prazoSem=sem.length,prazoCom=ultimaTabela.length;
+    var reducao=prazoSem-prazoCom;
+    var economia=totalSem-(totalCom+totalEx);
+    var temPrazo=listaAmorts.some(function(a){return a.modo==='prazo';});
+    var temValor=listaAmorts.some(function(a){return a.modo==='valor';});
+    var msgExtra='';
+    if(temValor&&!temPrazo){
+      var pa=null;
+      for(var i=0;i<listaAmorts.length;i++){if(listaAmorts[i].modo==='valor'){pa=listaAmorts[i];break;}}
+      if(pa){
+        var idxA=pa.parcela;
+        var pSem=sem[idxA]?sem[idxA].parcela:0;
+        var pCom=ultimaTabela[idxA]?ultimaTabela[idxA].parcela:0;
+        var red=pSem-pCom;
+        if(red>0.01) msgExtra=' Parcela reduzida em <strong style="color:var(--green)">'+fmt(red)+'/mês</strong> a partir da '+(idxA+1)+'ª parcela.';
+      }
+    }
+    var r=document.getElementById('amort-resultado');
+    r.style.display='block';
+    r.innerHTML='<strong>'+listaAmorts.length+' amortização(ões) aplicada(s).</strong> Prazo '+(reducao>0?'reduzido em <strong>'+reducao+' meses</strong> (de '+prazoSem+' para '+prazoCom+' meses)':'mantido em '+prazoSem+' meses')+'.'+msgExtra+' Economia total estimada: <strong style="color:var(--green)">'+fmt(Math.max(0,economia))+'</strong>.';
+  }else{
+    document.getElementById('amort-resultado').style.display='none';
+  }
+  renderizarResultados(ultimaTabela);
+}
+
+// ── Renderizar ──────────────────────────────────────────────────────────────
+function renderizarResultados(parcelas){
+  var totalPago=parcelas.reduce(function(a,p){return a+p.parcela;},0);
+  var totalJuros=parcelas.reduce(function(a,p){return a+p.juros;},0);
+  var totalTR=parcelas.reduce(function(a,p){return a+p.trValor;},0);
+  var totalExtra=listaAmorts.reduce(function(a,x){return a+x.valor;},0);
+  var qtd=parcelas.length;
+  var cea=calcCEA(dadosBase.principal,parcelas,totalExtra);
+
+  document.getElementById('m-parcela1').textContent=fmt(parcelas[0]?parcelas[0].parcela:0);
+  document.getElementById('m-prazo').textContent=qtd+' meses';
+  document.getElementById('m-total').textContent=fmt(totalPago);
+  document.getElementById('m-juros').textContent=fmt(totalJuros);
+  document.getElementById('m-tr').textContent=fmt(totalTR);
+  document.getElementById('m-cea').textContent=(cea.tirAnual*100).toFixed(2)+'% a.a.';
+  document.getElementById('total-parcelas').textContent=qtd+' parcelas';
+  document.getElementById('prazo-info').textContent=qtd+' meses';
+
+  var custoTotal=totalPago+totalExtra;
+  var cet=document.getElementById('cet-box');
+  cet.style.display='block';
+  document.getElementById('cet-grid').innerHTML=
+    '<div class="cet-item"><div class="ci-l">Taxa mensal contratada</div><div class="ci-v">'+(dadosBase.taxa*100).toFixed(4)+'% a.m.</div></div>'+
+    '<div class="cet-item"><div class="ci-l">CEA — taxa anual efetiva</div><div class="ci-v">'+(cea.tirAnual*100).toFixed(2)+'% a.a.</div></div>'+
+    '<div class="cet-item"><div class="ci-l">Custo total / principal</div><div class="ci-v">'+((custoTotal/dadosBase.principal-1)*100).toFixed(1)+'%</div></div>'+
+    '<div class="cet-item"><div class="ci-l">Juros / custo total</div><div class="ci-v">'+(totalJuros/custoTotal*100).toFixed(1)+'%</div></div>';
+
+  renderizarTabela(parcelas);
+  renderizarGrafico(parcelas);
+}
+
+function renderizarTabela(parcelas){
+  var tbody=document.getElementById('tabela-body');
+  tbody.innerHTML='';
+  var dataInicio=dadosBase?dadosBase.dataInicio:'';
+  parcelas.forEach(function(p){
+    if(filtroAtivo==='amort'&&!p.isExtra) return;
+    if(filtroAtivo==='12'&&p.n%12!==0&&p.n!==1&&!p.isExtra) return;
+    if(filtroAtivo==='60'&&p.n%60!==0&&p.n!==1&&!p.isExtra) return;
+    var tr2=document.createElement('tr');
+    if(p.isExtra) tr2.className='amort-row';
+    var lbl=dataInicio?labelParcela(p.n,dataInicio):'—';
+    tr2.innerHTML='<td>'+p.n+(p.isExtra?'<span class="badge">Extra</span>':'')+'</td><td class="td-left">'+lbl+'</td><td>'+fmtN(p.saldoAntes)+'</td><td>'+fmtN(p.trValor)+'</td><td>'+fmtN(p.juros)+'</td><td>'+fmtN(p.amort)+'</td><td>'+(p.extraVal>0?'<strong style="color:#4A90D9">'+fmtN(p.extraVal)+'</strong>':'—')+'</td><td><strong>'+fmtN(p.parcela+p.extraVal)+'</strong></td><td>'+fmtN(p.saldoRestante)+'</td>';
+    tbody.appendChild(tr2);
   });
 }
 
-function readAll() {
-  Object.keys(DEFAULTS).forEach(function (k) {
-    var el = $(k), x = parseFloat(el.value);
-    state[k] = isFinite(x) && x >= 0 ? x : 0;
-  });
-  state.n = Math.max(1, Math.round(state.n));
-  state.vida = Math.max(1, state.vida);
+function filtrarTabela(modo,btn){
+  filtroAtivo=modo;
+  document.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  if(ultimaTabela.length>0) renderizarTabela(ultimaTabela);
 }
 
-function calc(v, margem) {
-  var horas = v.h + v.min / 60, n = v.n;
-  var fil = (v.peso + v.purga) / 1000 * v.precoKg;
-  var en = horas * v.watts / 1000 * v.tarifa;
-  var dep = horas * (v.precoMaq / v.vida + v.manut);
-  var fal = (fil + en + dep) * v.falha / 100;
-  var mo = v.minManual / 60 * v.horaMO;
-  var lote = fil + en + dep + fal + mo + v.emb * n;
-  var custo = lote / n;
-  var den = 1 - margem / 100 - v.taxa / 100;
-  var ok = den > 0.0001;
-  var preco = ok ? (custo + v.fixa) / den : 0;
-  return {
-    ok: ok, horas: horas, preco: preco, custo: custo,
-    parts: { fil: fil / n, en: en / n, dep: dep / n, fal: fal / n, mo: mo / n, emb: v.emb, tax: ok ? preco * v.taxa / 100 + v.fixa : 0, luc: ok ? preco * margem / 100 : 0 }
-  };
-}
+// ── Gráfico com marcadores verticais ──────────────────────────────────────
+function renderizarGrafico(parcelas){
+  var qtd=parcelas.length;
+  var step=Math.max(1,Math.floor(qtd/80));
+  var labels=[],sSaldo=[],sJuros=[],sAmort=[];
+  for(var k=0;k<parcelas.length;k+=step){
+    labels.push(parcelas[k].n);
+    sSaldo.push(Math.round(parcelas[k].saldoRestante));
+    sJuros.push(Math.round(parcelas[k].juros));
+    sAmort.push(Math.round(parcelas[k].amort));
+  }
 
-var ITEMS = [
-  ["fil", "Filamento", "--s-fil"], ["en", "Energia", "--s-en"], ["dep", "Máquina (depreciação e manutenção)", "--s-dep"],
-  ["fal", "Falhas", "--s-fal"], ["mo", "Mão de obra", "--s-mo"], ["emb", "Embalagem", "--s-emb"],
-  ["tax", "Taxas e impostos", "--s-tax"], ["luc", "Seu lucro", "--s-luc"]
-];
-var last = null;
+  if(graficoInst) graficoInst.destroy();
+  var amortMarkers=listaAmorts.map(function(a){return{parcela:a.parcela,valor:a.valor};});
+  var dataInicio=dadosBase?dadosBase.dataInicio:'';
 
-function render() {
-  save(state);
-  var r = calc(state, state.margem); last = r;
-  $("warn").hidden = r.ok;
-  if (!r.ok) $("warn").textContent = "Margem mais taxas chegam a 100% ou mais. Reduza um dos dois para ver o preço.";
-  $("price").textContent = r.ok ? brl.format(r.preco) : "—";
-  $("lote").textContent = r.ok && state.n > 1 ? "Placa com " + state.n + " peças: " + brl.format(r.preco * state.n) : "";
-  $("s-custo").textContent = brl.format(r.custo);
-  $("s-lucro").textContent = r.ok ? brl.format(r.parts.luc) : "—";
-  var hPeca = r.horas / state.n;
-  $("s-hora").textContent = r.ok && hPeca > 0 ? brl.format(r.preco / hPeca) : "—";
-
-  var bar = "", rows = "";
-  ITEMS.forEach(function (it) {
-    var val = r.parts[it[0]], share = r.ok && r.preco > 0 ? val / r.preco : 0;
-    if (r.ok && val > 0) bar += '<div class="seg-b" tabindex="0" data-t="' + it[1] + ': ' + brl.format(val) + ' (' + pct.format(share * 100) + '%)" style="flex:' + val + ' 1 0;background:var(' + it[2] + ')"></div>';
-    rows += '<tr><td><span class="sw" style="background:var(' + it[2] + ')"></span>' + it[1] + '</td><td>' + brl.format(val) + '</td><td>' + (r.ok ? pct.format(share * 100) + '%' : '—') + '</td></tr>';
-  });
-  rows += '<tr class="total"><td>Preço de venda</td><td>' + (r.ok ? brl.format(r.preco) : "—") + '</td><td>' + (r.ok ? "100%" : "—") + '</td></tr>';
-  $("bar").innerHTML = bar; $("rows").innerHTML = rows;
-
-  var pp = r.parts, rep = pp.fil + pp.en + pp.dep + pp.fal + pp.emb;
-  var cx = function (id, val) {
-    $(id).textContent = r.ok ? brl.format(val) : "—";
-    $(id + "-p").textContent = r.ok && r.preco > 0 ? pct.format(val / r.preco * 100) + "% do preço" : "";
-  };
-  cx("b-rep", rep); cx("b-mo", pp.mo); cx("b-luc", pp.luc);
-  $("b-tax").textContent = r.ok ? brl.format(pp.tax) : "—";
-
-  var rmin = calc(state, 0), pr0 = r.ok ? r.preco : 0;
-  $("minTxt").textContent = rmin.ok
-    ? "Preço mínimo: " + brl.format(rmin.preco) + ". Com ele o lucro é zero: você ainda se paga e repõe o material, mas não sobra nada para crescer. Abaixo disso você perde dinheiro."
-    : "Ajuste a margem e as taxas para ver o preço mínimo.";
-  var rd = $("rdRows"); rd.textContent = "";
-  if (r.ok && pr0 > 0) {
-    var o90 = Math.floor(pr0) + 0.9; if (o90 < pr0 - 0.0001) o90 += 1;
-    [["Calculado", pr0], ["Redondo ,90", o90], ["Redondo inteiro", Math.ceil(pr0 - 0.0001)]].forEach(function (o) {
-      var tx = o[1] * state.taxa / 100 + state.fixa, lc = o[1] - tx - r.custo, tr = document.createElement("tr");
-      [o[0], brl.format(o[1]), brl.format(lc), pct.format(lc / o[1] * 100) + "%"].forEach(function (txt) {
-        var c = document.createElement("td"); c.textContent = txt; tr.appendChild(c);
+  // Plugin de linhas verticais para amortizações
+  var amortLinesPlugin={
+    id:'amortLines',
+    afterDraw:function(chart){
+      var markers=chart._amortMarkers||[];
+      if(!markers.length) return;
+      var ctx=chart.ctx;
+      var xAxis=chart.scales['x'],yAxis=chart.scales['y'];
+      if(!xAxis||!yAxis) return;
+      markers.forEach(function(mk){
+        var labelsArr=chart.data.labels;
+        var closestIdx=0,minDiff=Infinity;
+        labelsArr.forEach(function(l,li){var d=Math.abs(Number(l)-mk.parcela);if(d<minDiff){minDiff=d;closestIdx=li;}});
+        var x=xAxis.getPixelForValue(labelsArr[closestIdx]);
+        ctx.save();
+        ctx.strokeStyle='#D4892A';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
+        ctx.beginPath();ctx.moveTo(x,yAxis.top);ctx.lineTo(x,yAxis.bottom);ctx.stroke();
+        ctx.fillStyle='#D4892A';ctx.setLineDash([]);
+        ctx.beginPath();ctx.moveTo(x,yAxis.top);ctx.lineTo(x-5,yAxis.top+10);ctx.lineTo(x+5,yAxis.top+10);ctx.closePath();ctx.fill();
+        ctx.restore();
       });
-      rd.appendChild(tr);
-    });
-  }
-
-  var ms = [20, 30, 40, 50, 60], mp = "<td>Preço</td>", ml = "<td>Lucro</td>";
-  ms.forEach(function (m, i) {
-    var c = calc(state, m);
-    $("m" + (i + 1)).textContent = m + "%";
-    mp += '<td>' + (c.ok ? brl.format(c.preco) : "—") + '</td>';
-    ml += '<td>' + (c.ok ? brl.format(c.parts.luc) : "—") + '</td>';
-  });
-  $("mp").innerHTML = mp; $("ml").innerHTML = ml;
-  [1, 2, 3, 4, 5].forEach(function (i) {
-    var on = ms[i - 1] === Math.round(state.margem);
-    $("m" + i).style.fontWeight = on ? "600" : "500";
-    $("m" + i).style.color = on ? "var(--ink)" : "";
-  });
-  var curCol = ms.indexOf(Math.round(state.margem));
-  Array.prototype.forEach.call(document.querySelectorAll(".mtab td"), function (td) { td.style.background = ""; });
-  if (curCol >= 0) {
-    [$("mp"), $("ml")].forEach(function (tr) { tr.children[curCol + 1].style.background = "var(--layer)"; tr.children[curCol + 1].style.fontWeight = "600"; });
-  }
-
-  Array.prototype.forEach.call(document.querySelectorAll("#mats button"), function (b) {
-    b.setAttribute("aria-pressed", String(MATS[+b.dataset.i].p === state.precoKg));
-  });
-  $("margemRange").value = state.margem;
-}
-
-/* tooltip das barras */
-var tip = $("tip");
-document.addEventListener("pointermove", function (e) {
-  var t = e.target.closest && e.target.closest(".seg-b");
-  if (!t) { tip.style.display = "none"; return; }
-  tip.textContent = t.dataset.t; tip.style.display = "block";
-  var w = tip.offsetWidth, x = Math.min(e.clientX + 12, window.innerWidth - w - 8);
-  tip.style.left = Math.max(8, x) + "px"; tip.style.top = (e.clientY + 16) + "px";
-});
-document.addEventListener("focusin", function (e) {
-  var t = e.target.closest && e.target.closest(".seg-b"); if (!t) return;
-  var b = t.getBoundingClientRect(); tip.textContent = t.dataset.t; tip.style.display = "block";
-  tip.style.left = Math.max(8, Math.min(b.left, window.innerWidth - tip.offsetWidth - 8)) + "px"; tip.style.top = (b.bottom + 8) + "px";
-});
-document.addEventListener("focusout", function () { tip.style.display = "none"; });
-
-/* resumo */
-function summary() {
-  var r = last, L = [];
-  var pm = printer(state.modelo);
-  L.push((state.nome || "Preço de impressão 3D") + (pm.id === "outra" ? "" : " (" + pm.nome + ")"));
-  L.push("Peso: " + state.peso + " g · Tempo: " + state.h + " h " + state.min + " min · Peças na placa: " + state.n);
-  ITEMS.forEach(function (it) { L.push(it[1] + ": " + brl.format(r.parts[it[0]])); });
-  L.push("Preço de venda por peça: " + (r.ok ? brl.format(r.preco) : "—") + " (margem " + state.margem + "%)");
-  return L.join("\n");
-}
-$("copy").addEventListener("click", function () {
-  var btn = $("copy"), txt = summary();
-  function done(m) { btn.textContent = m; setTimeout(function () { btn.textContent = "Copiar resumo"; }, 1800); }
-  function fallback() {
-    var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
-    document.body.removeChild(ta); done(ok ? "Resumo copiado" : "Não foi possível copiar");
-  }
-  try { navigator.clipboard.writeText(txt).then(function () { done("Resumo copiado"); }, fallback); } catch (e) { fallback(); }
-});
-$("reset").addEventListener("click", function () {
-  Object.keys(DEFAULTS).forEach(function (k) { $(k).value = DEFAULTS[k]; }); state.modelo = "outra"; $("modelo").value = "outra"; updateModeloUi(); setTimeout(onGenChange, 0);
-  readAll(); render();
-});
-
-/* ---------- histórico de produtos ---------- */
-var PKEY = "precificacao-a1mini-produtos-v1";
-var items = [], mode = "loading", col = null, pendingDel = null, delTimer = null, msgTimer = null;
-
-function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
-function slug(s) { return norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80); }
-function setMsg(t, err) {
-  var m = $("saveMsg"); m.textContent = t; m.style.color = err ? "var(--danger)" : "";
-  clearTimeout(msgTimer); if (t) msgTimer = setTimeout(function () { m.textContent = ""; }, 4000);
-}
-function updateSaveLabel() {
-  var id = slug(state.nome), ex = items.some(function (i) { return i.id === id; });
-  $("save").textContent = ex ? "Atualizar produto" : "Salvar produto";
-}
-function pickProduct(inp) { var o = {}; PRODUCT_KEYS.forEach(function (k) { o[k] = inp[k] != null ? (Number(inp[k]) || 0) : DEFAULTS[k]; }); return o; }
-function fmtTempo(i) { var h = i.h || 0, m = i.min || 0; return h + "h" + (m < 10 ? "0" : "") + m; }
-
-function renderList() {
-  var q = norm($("busca").value), ul = $("hlist");
-  var arr = items.filter(function (i) { return norm(i.nome).indexOf(q) >= 0; })
-    .sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), "pt-BR"); });
-  if (window.onItemsChanged) setTimeout(window.onItemsChanged, 0);
-  $("hcount").textContent = items.length ? items.length + (items.length === 1 ? " produto" : " produtos") : "";
-  ul.textContent = "";
-  if (!arr.length) {
-    var e = document.createElement("li"); e.className = "empty";
-    e.textContent = mode === "loading" ? "Carregando produtos..." : items.length ? "Nada encontrado para essa busca." : "Nenhum produto salvo ainda. Dê um nome à peça em Produto e clique em Salvar produto.";
-    ul.appendChild(e);
-  }
-  arr.forEach(function (it) {
-    var inp = it.inputs || {};
-    var li = document.createElement("li"); li.className = "hrow";
-    var open = document.createElement("button"); open.type = "button"; open.className = "hopen";
-    var left = document.createElement("span"); left.className = "hl";
-    var a = document.createElement("span"); a.className = "hn"; a.textContent = it.nome;
-    var b = document.createElement("span"); b.className = "hm";
-    b.textContent = (inp.peso || 0) + " g · " + fmtTempo(inp) + (inp.n > 1 ? " · " + inp.n + " peças" : "");
-    var c = document.createElement("span"); c.className = "hp";
-    var rr = calc(Object.assign({}, state, pickProduct(inp)), state.margem);
-    c.textContent = rr.ok ? brl.format(rr.preco) : "—";
-    left.appendChild(a); left.appendChild(b); open.appendChild(left); open.appendChild(c);
-    open.addEventListener("click", function () { loadItem(it); });
-    var del = document.createElement("button"); del.type = "button"; del.className = "hdel";
-    del.textContent = pendingDel === it.id ? "Confirmar" : "Excluir";
-    del.setAttribute("aria-label", (pendingDel === it.id ? "Confirmar exclusão de " : "Excluir ") + it.nome);
-    del.addEventListener("click", function () { removeItem(it); });
-    li.appendChild(open); li.appendChild(del); ul.appendChild(li);
-  });
-  $("hnote").textContent = mode === "db" ? "Preços calculados com os custos gerais atuais. Histórico guardado na sua conta, em qualquer aparelho." : mode === "local" ? "Histórico guardado só neste navegador." : "";
-  updateSaveLabel();
-}
-
-function loadItem(it) {
-  var inp = it.inputs || {};
-  PRODUCT_KEYS.forEach(function (k) { $(k).value = inp[k] != null ? inp[k] : DEFAULTS[k]; });
-  state.nome = it.nome; $("nome").value = it.nome;
-  readAll(); render(); updateSaveLabel();
-  setMsg("Produto carregado: " + it.nome);
-  var lay = document.querySelector(".layout"); if (lay && lay.scrollIntoView) lay.scrollIntoView();
-}
-
-function readLocal() { try { var a = JSON.parse(localStorage.getItem(PKEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-function writeLocal() { try { localStorage.setItem(PKEY, JSON.stringify(items)); } catch (e) {} }
-function upsertLocal(id, entry) {
-  var rec = Object.assign({ id: id }, entry), i = items.findIndex(function (x) { return x.id === id; });
-  if (i >= 0) items[i] = rec; else items.push(rec);
-  writeLocal(); renderList();
-}
-
-async function saveItem() {
-  var nome = (state.nome || "").trim(), id = slug(nome);
-  if (!id) { setMsg("Digite um nome com letras ou números para salvar.", true); return; }
-  readAll();
-  var r = calc(state, state.margem);
-  if (!r.ok) { setMsg("Ajuste a margem e as taxas antes de salvar.", true); return; }
-  var inputs = {}; PRODUCT_KEYS.forEach(function (k) { inputs[k] = state[k]; });
-  var old = items.filter(function (i) { return i.id === id; })[0], now = new Date().toISOString();
-  var entry = {
-    nome: nome, inputs: inputs,
-        criadoEm: (old && old.criadoEm) || now, atualizadoEm: now
+    }
   };
-  var btn = $("save"); btn.disabled = true;
-  try {
-    if (mode === "db") await col.doc(id).set(entry); else upsertLocal(id, entry);
-    setMsg(old ? "Produto atualizado." : "Produto salvo.");
-  } catch (e) {
-    setMsg(e && e.code === "invalid_argument" ? "Você não tem permissão para gravar neste histórico." : "Não foi possível salvar. Tente de novo.", true);
+
+  graficoInst=new Chart(document.getElementById('grafico'),{
+    type:'line',
+    plugins:[amortLinesPlugin],
+    data:{labels:labels,datasets:[
+      {label:'Saldo devedor',data:sSaldo,borderColor:'#4A90D9',backgroundColor:'rgba(74,144,217,0.12)',borderWidth:2,pointRadius:0,fill:true},
+      {label:'Juros',data:sJuros,borderColor:'#E06060',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,borderDash:[5,4]},
+      {label:'Amortização',data:sAmort,borderColor:'#6AAF36',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,borderDash:[3,4]}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:function(c){return c.dataset.label+': R$ '+c.parsed.y.toLocaleString('pt-BR');}}}},
+      scales:{
+        x:{ticks:{font:{size:11},color:'#6a6864',maxTicksLimit:12},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{font:{size:11},color:'#6a6864',callback:function(v){return 'R$'+(v>=1000?Math.round(v/1000)+'k':Math.round(v));}},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+  graficoInst._amortMarkers=amortMarkers;
+}
+
+// ── Consulta de saldo ──────────────────────────────────────────────────────
+function consultarSaldo(){
+  if(!dadosBase||ultimaTabela.length===0){alert('Calcule o empréstimo primeiro.');return;}
+  var texto=document.getElementById('consulta-parcela').value.trim();
+  if(!texto) return;
+  var n=resolverParcela(texto);
+  if(!n) return;
+  var p=null;
+  for(var i=0;i<ultimaTabela.length;i++){if(ultimaTabela[i].n===n){p=ultimaTabela[i];break;}}
+  var el=document.getElementById('consulta-resultado');
+  el.style.display='block';
+  if(!p){
+    el.innerHTML=n>ultimaTabela.length?'<strong style="color:var(--green)">&#x2705; Contrato já quitado na parcela '+ultimaTabela.length+'.</strong>':'Parcela '+n+' não encontrada.';
+    return;
   }
-  btn.disabled = false; updateSaveLabel();
+  var lbl=dadosBase.dataInicio?' ('+labelParcela(n,dadosBase.dataInicio)+')':'';
+  el.innerHTML='<strong>Parcela '+n+'&ordf;'+lbl+'</strong>: Saldo devedor = <strong style="color:var(--blue)">'+fmt(p.saldoRestante)+'</strong> &nbsp;|&nbsp; Parcela = <strong>'+fmt(p.parcela)+'</strong> &nbsp;|&nbsp; Juros = <strong>'+fmt(p.juros)+'</strong> &nbsp;|&nbsp; Amort. = <strong>'+fmt(p.amort)+'</strong>'+(p.isExtra?' &nbsp;|&nbsp; Amort. extra = <strong style="color:#4A90D9">'+fmt(p.extraVal)+'</strong>':'');
 }
 
-async function removeItem(it) {
-  if (pendingDel !== it.id) {
-    pendingDel = it.id; clearTimeout(delTimer);
-    delTimer = setTimeout(function () { pendingDel = null; renderList(); }, 3000);
-    renderList(); return;
+// ── Exportar CSV ────────────────────────────────────────────────────────────
+function exportarCSV(){
+  if(ultimaTabela.length===0){alert('Calcule o empréstimo primeiro.');return;}
+  var dataInicio=dadosBase?dadosBase.dataInicio:'';
+  var linhas=[['Nº','Competência','Saldo Anterior','TR (R$)','Juros','Amort Normal','Amort Extra','Total Pago','Saldo Restante']];
+  ultimaTabela.forEach(function(p){
+    linhas.push([p.n,dataInicio?labelParcela(p.n,dataInicio):'',p.saldoAntes.toFixed(2).replace('.',','),p.trValor.toFixed(2).replace('.',','),p.juros.toFixed(2).replace('.',','),p.amort.toFixed(2).replace('.',','),(p.extraVal).toFixed(2).replace('.',','),(p.parcela+p.extraVal).toFixed(2).replace('.',','),p.saldoRestante.toFixed(2).replace('.',',')]);
+  });
+  var csv=linhas.map(function(l){return l.map(function(c){return '"'+c+'"';}).join(';');}).join('\r\n');
+  var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download='simulador_emprestimo.csv';
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+// ── Relatórios ──────────────────────────────────────────────────────────────
+function abrirRelatorio(aba){
+  if(!dadosBase||ultimaTabela.length===0){alert('Calcule o empréstimo primeiro.');return;}
+  preencherRelatorios();
+  document.getElementById('modal-overlay').classList.add('open');
+  trocarAba(aba||'resumo');
+}
+function fecharRelatorio(){document.getElementById('modal-overlay').classList.remove('open');}
+function fecharModalFora(e){if(e.target===document.getElementById('modal-overlay')) fecharRelatorio();}
+function trocarAba(aba){
+  var abas=['resumo','anual','amortizacoes','comparativo','cenarios'];
+  document.querySelectorAll('.rtab').forEach(function(b,i){b.classList.toggle('active',abas[i]===aba);});
+  document.querySelectorAll('.rpanel').forEach(function(p){p.classList.remove('active');});
+  document.getElementById('panel-'+aba).classList.add('active');
+}
+
+function preencherRelatorios(){
+  var db=dadosBase;
+  var parc=ultimaTabela;
+  var sem=calcularTabela(db.principal,db.prazo,db.taxa,db.tr,db.sistema,[],listaTR);
+  var totalPago=parc.reduce(function(a,p){return a+p.parcela;},0);
+  var totalJuros=parc.reduce(function(a,p){return a+p.juros;},0);
+  var totalTR=parc.reduce(function(a,p){return a+p.trValor;},0);
+  var totalExtra=listaAmorts.reduce(function(a,x){return a+x.valor;},0);
+  var qtd=parc.length;
+  var totalSem=sem.reduce(function(a,p){return a+p.parcela;},0);
+  var totalJSem=sem.reduce(function(a,p){return a+p.juros;},0);
+  var prazoSem=sem.length;
+  var economia=totalSem-(totalPago+totalExtra);
+  var custoTotal=totalPago+totalExtra;
+  var cea=calcCEA(db.principal,parc,totalExtra);
+
+  document.getElementById('modal-titulo').textContent='Relatório — '+(db.sistema==='price'?'Price':'SAC')+' + TR';
+  document.getElementById('modal-sub').textContent='Principal: '+fmt(db.principal)+' · Prazo original: '+db.prazo+' meses · Juros: '+(db.taxa*100).toFixed(2)+'% a.m. · TR base: '+(db.tr*100).toFixed(2)+'% a.m.';
+
+  document.getElementById('rg-cards').innerHTML=
+    '<div class="rcard"><div class="rl">Principal</div><div class="rv blue">'+fmtK(db.principal)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Prazo efetivo</div><div class="rv">'+qtd+' meses</div></div>'+
+    '<div class="rcard"><div class="rl">1ª parcela</div><div class="rv blue">'+fmt(parc[0]?parc[0].parcela:0)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Total parcelas</div><div class="rv red">'+fmtK(totalPago)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Amort. extraordinárias</div><div class="rv amber">'+fmtK(totalExtra)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Custo total</div><div class="rv red">'+fmtK(custoTotal)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Total juros</div><div class="rv red">'+fmtK(totalJuros)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Total TR</div><div class="rv amber">'+fmtK(totalTR)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Economia vs. sem amort.</div><div class="rv green">'+fmtK(Math.max(0,economia))+'</div></div>';
+
+  setTimeout(function(){
+    if(graficoPizza) graficoPizza.destroy();
+    var c=document.getElementById('grafico-pizza');
+    if(!c) return;
+    graficoPizza=new Chart(c,{type:'doughnut',data:{labels:['Principal','Juros','TR','Amort. Extra'],datasets:[{data:[db.principal,totalJuros,totalTR,totalExtra].map(function(v){return Math.round(v);}),backgroundColor:['#4A90D9','#E06060','#D4892A','#6AAF36'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#a09e98',font:{size:11},boxWidth:12}}},cutout:'60%'}});
+  },120);
+
+  document.getElementById('tbl-indicadores').innerHTML=
+    '<thead><tr><th>Indicador</th><th>Mensal</th><th>Anual</th><th>Observação</th></tr></thead><tbody>'+
+    '<tr><td>Taxa de juros contratada</td><td>'+(db.taxa*100).toFixed(4)+'%</td><td>'+((Math.pow(1+db.taxa,12)-1)*100).toFixed(2)+'%</td><td>Nominal do contrato</td></tr>'+
+    '<tr><td>TR base estimada</td><td>'+(db.tr*100).toFixed(4)+'%</td><td>'+((Math.pow(1+db.tr,12)-1)*100).toFixed(2)+'%</td><td>Correção monetária</td></tr>'+
+    '<tr class="hi"><td>CEA — Custo Efetivo Anual</td><td>'+(cea.tirMensal*100).toFixed(4)+'%</td><td>'+(cea.tirAnual*100).toFixed(2)+'%</td><td>TIR do fluxo total</td></tr>'+
+    '<tr><td>Custo total / Principal</td><td>—</td><td>—</td><td>'+((custoTotal/db.principal-1)*100).toFixed(1)+'% sobre o principal</td></tr>'+
+    '<tr><td>Economia obtida</td><td>—</td><td>—</td><td>'+(economia>0?(economia/totalSem*100).toFixed(1)+'% do custo sem amort.':'Sem amortizações extras')+'</td></tr>'+
+    '</tbody>';
+
+  // Evolução anual
+  var porAno={};
+  parc.forEach(function(p){
+    var ano=Math.ceil(p.n/12);
+    if(!porAno[ano]) porAno[ano]={parc:0,juros:0,amort:0,tr:0,extra:0,saldo:0,meses:0};
+    porAno[ano].parc+=p.parcela;porAno[ano].juros+=p.juros;porAno[ano].amort+=p.amort;
+    porAno[ano].tr+=p.trValor;porAno[ano].extra+=p.extraVal;porAno[ano].saldo=p.saldoRestante;porAno[ano].meses++;
+  });
+  var htmlA='<thead><tr><th>Ano</th><th>Meses</th><th>Parcelas pagas</th><th>Juros</th><th>TR</th><th>Amort. normal</th><th>Amort. extra</th><th>Saldo devedor</th></tr></thead><tbody>';
+  var totP=0,totJ=0,totT=0,totA=0,totE=0;
+  Object.keys(porAno).forEach(function(ano){
+    var d=porAno[ano];totP+=d.parc;totJ+=d.juros;totT+=d.tr;totA+=d.amort;totE+=d.extra;
+    htmlA+='<tr '+(d.extra>0?'class="hi"':'')+'><td>'+ano+'&ordm;</td><td>'+d.meses+'</td><td>'+fmtN(d.parc)+'</td><td>'+fmtN(d.juros)+'</td><td>'+fmtN(d.tr)+'</td><td>'+fmtN(d.amort)+'</td><td>'+(d.extra>0?'<strong style="color:#4A90D9">'+fmtN(d.extra)+'</strong>':'—')+'</td><td>'+fmtN(d.saldo)+'</td></tr>';
+  });
+  htmlA+='<tr class="total"><td colspan="2">Total</td><td>'+fmtN(totP)+'</td><td>'+fmtN(totJ)+'</td><td>'+fmtN(totT)+'</td><td>'+fmtN(totA)+'</td><td>'+fmtN(totE)+'</td><td>—</td></tr></tbody>';
+  document.getElementById('tbl-anual').innerHTML=htmlA;
+
+  // Amortizações
+  if(listaAmorts.length===0){
+    document.getElementById('tbl-amortizacoes').innerHTML='<tbody><tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text3)">Nenhuma amortização extraordinária registrada.</td></tr></tbody>';
+  }else{
+    var htmlAm='<thead><tr><th>Parcela</th><th>Competência</th><th>Modo</th><th>Valor extra</th><th>Saldo antes</th><th>Saldo após extra</th><th>Redução de prazo</th></tr></thead><tbody>';
+    listaAmorts.forEach(function(a){
+      var px=null;for(var i=0;i<parc.length;i++){if(parc[i].n===a.parcela){px=parc[i];break;}}
+      var sA=px?fmtN(px.saldoAntes):'—';var sD=px?fmtN(px.saldoRestante):'—';
+      var lbl=db.dataInicio?labelParcela(a.parcela,db.dataInicio):'—';
+      htmlAm+='<tr class="hi"><td>'+a.parcela+'&ordf;</td><td>'+lbl+'</td><td>'+(a.modo==='prazo'?'Reduz prazo':'Reduz parcela')+'</td><td><strong>'+fmt(a.valor)+'</strong></td><td>'+sA+'</td><td>'+sD+'</td><td>'+(a.modo==='prazo'?prazoSem-qtd+' meses':'—')+'</td></tr>';
+    });
+    htmlAm+='</tbody>';
+    document.getElementById('tbl-amortizacoes').innerHTML=htmlAm;
   }
-  pendingDel = null; clearTimeout(delTimer);
-  try {
-    if (mode === "db") await col.doc(it.id).delete();
-    else { items = items.filter(function (x) { return x.id !== it.id; }); writeLocal(); renderList(); }
-    setMsg("Produto excluído.");
-  } catch (e) { setMsg("Não foi possível excluir.", true); renderList(); }
+
+  setTimeout(function(){
+    if(graficoComp) graficoComp.destroy();
+    var c2=document.getElementById('grafico-comp');if(!c2) return;
+    var stepC=Math.max(1,Math.floor(Math.max(parc.length,sem.length)/60));
+    var labC=[],sC=[],sSA=[];var maxN=Math.max(parc.length,sem.length);
+    for(var k=0;k<maxN;k+=stepC){labC.push(k+1);sC.push(parc[k]?Math.round(parc[k].saldoRestante):0);sSA.push(sem[k]?Math.round(sem[k].saldoRestante):0);}
+    graficoComp=new Chart(c2,{type:'line',data:{labels:labC,datasets:[{label:'Com amortizações',data:sC,borderColor:'#6AAF36',backgroundColor:'rgba(106,175,54,0.1)',borderWidth:2,pointRadius:0,fill:true},{label:'Sem amortizações',data:sSA,borderColor:'#E06060',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,borderDash:[5,4]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#a09e98',font:{size:11}}},tooltip:{mode:'index',intersect:false,callbacks:{label:function(c){return c.dataset.label+': R$ '+c.parsed.y.toLocaleString('pt-BR');}}}},scales:{x:{ticks:{font:{size:11},color:'#6a6864',maxTicksLimit:10},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{font:{size:11},color:'#6a6864',callback:function(v){return 'R$'+(v>=1000?Math.round(v/1000)+'k':v);}},grid:{color:'rgba(255,255,255,0.05)'}}}}});
+  },150);
+
+  // Comparativo
+  document.getElementById('rg-comp').innerHTML=
+    '<div class="rcard"><div class="rl">Prazo sem amort.</div><div class="rv">'+prazoSem+' meses</div></div>'+
+    '<div class="rcard"><div class="rl">Prazo com amort.</div><div class="rv green">'+qtd+' meses</div></div>'+
+    '<div class="rcard"><div class="rl">Redução de prazo</div><div class="rv green">'+Math.max(0,prazoSem-qtd)+' meses</div></div>'+
+    '<div class="rcard"><div class="rl">Total sem amort.</div><div class="rv red">'+fmtK(totalSem)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Total com amort.</div><div class="rv amber">'+fmtK(custoTotal)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Economia total</div><div class="rv green">'+fmtK(Math.max(0,economia))+'</div></div>'+
+    '<div class="rcard"><div class="rl">Juros sem amort.</div><div class="rv red">'+fmtK(totalJSem)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Juros com amort.</div><div class="rv green">'+fmtK(totalJuros)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Economia em juros</div><div class="rv green">'+fmtK(Math.max(0,totalJSem-totalJuros))+'</div></div>';
+
+  var anos=Math.max(Math.ceil(prazoSem/12),Math.ceil(qtd/12));
+  var htmlC='<thead><tr><th>Período</th><th>Saldo sem amort.</th><th>Saldo com amort.</th><th>Diferença</th></tr></thead><tbody>';
+  for(var ano=1;ano<=anos;ano++){
+    var idx=ano*12-1;
+    var sS=sem[idx]?sem[idx].saldoRestante:0;
+    var sC2=parc[idx]?parc[idx].saldoRestante:0;
+    var diff=sS-sC2;
+    htmlC+='<tr '+(diff>1?'class="hi"':'')+'><td>'+ano+'&ordm; ano</td><td>'+fmtN(sS)+'</td><td>'+fmtN(sC2)+'</td><td style="color:'+(diff>1?'#6AAF36':'#E06060')+'">'+(diff>=0?'+':'')+fmtN(diff)+'</td></tr>';
+  }
+  htmlC+='</tbody>';
+  document.getElementById('tbl-comp').innerHTML=htmlC;
+
+  // Cenários info
+  document.getElementById('cen-a-info').innerHTML='<strong>'+listaAmorts.length+'</strong> amortização(ões) · Prazo efetivo: <strong>'+qtd+' meses</strong> · Custo total: <strong>'+fmtK(custoTotal)+'</strong>';
+  document.getElementById('cen-resultado').style.display='none';
 }
 
-var genTimer = null, gmTimer = null, cfgDoc = null, genApplied = false;
-function setGenMsg(t, err) {
-  var m = $("genMsg"); if (!m) return;
-  m.textContent = t; m.style.color = err ? "var(--danger)" : "";
-  clearTimeout(gmTimer); if (t) gmTimer = setTimeout(function () { m.textContent = ""; }, 4000);
-}
-function genValues() { var o = {}; GENERAL_KEYS.forEach(function (k) { o[k] = state[k]; }); o.modelo = state.modelo; return o; }
-function onGenChange() { renderList(); clearTimeout(genTimer); genTimer = setTimeout(saveGen, 700); }
-async function saveGen() {
-  if (mode !== "db" || !cfgDoc) { setGenMsg("Custos gerais guardados neste navegador."); return; }
-  try {
-    await cfgDoc.set(Object.assign(genValues(), { atualizadoEm: new Date().toISOString() }));
-    setGenMsg("Custos gerais salvos. Os preços dos produtos foram recalculados.");
-  } catch (e) { setGenMsg("Não foi possível salvar os custos gerais.", true); }
-}
-function applyGen(d) {
-  var ae = document.activeElement, box = $("gen");
-  if (genApplied && ae && box && box.contains(ae)) return;
-  var changed = false;
-  GENERAL_KEYS.forEach(function (k) { if (typeof d[k] === "number" && d[k] !== state[k]) { $(k).value = d[k]; changed = true; } });
-  genApplied = true;
-  if (typeof d.modelo === "string" && d.modelo !== state.modelo) { state.modelo = printer(d.modelo).id; $("modelo").value = state.modelo; updateModeloUi(); changed = true; }
-  if (changed) { readAll(); render(); renderList(); }
-}
-function useLocal() { mode = "local"; items = readLocal(); renderList(); }
-async function initStore() {
-  renderList();
-  var db = null;
-  try { db = await window.__dbReady; } catch (e) { db = null; }
-  if (!db) { useLocal(); return; }
-  try {
-    col = db.collection("produtos"); mode = "db";
-    cfgDoc = db.doc("config/geral");
-    cfgDoc.onSnapshot(function (s) { if (s.exists && !s.metadata.hasPendingWrites) applyGen(s.data()); }, function () {});
-    col.onSnapshot(function (snap) {
-      items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-      renderList();
-    }, function () { useLocal(); });
-  } catch (e) { useLocal(); }
+// ── Cenário B ──────────────────────────────────────────────────────────────
+function calcularCenarioB(){
+  if(!dadosBase) return;
+  var db=dadosBase;
+  var valorB=parseFloat(document.getElementById('cen-b-valor').value)||0;
+  var parcelaB=parseInt(document.getElementById('cen-b-parcela').value)||24;
+  var freqB=parseInt(document.getElementById('cen-b-freq').value)||0;
+  var modoB=document.getElementById('cen-b-modo').value;
+  var amortsB=[];
+  if(valorB>0){
+    var p=parcelaB;
+    while(p<=db.prazo){
+      amortsB.push({parcela:p,valor:valorB,modo:modoB});
+      if(freqB<=0) break;
+      p+=freqB;
+    }
+  }
+  var tabelaB=calcularTabela(db.principal,db.prazo,db.taxa,db.tr,db.sistema,amortsB,listaTR);
+  var tabelaA=ultimaTabela;
+  var totalExA=listaAmorts.reduce(function(a,x){return a+x.valor;},0);
+  var totalExB=amortsB.reduce(function(a,x){return a+x.valor;},0);
+  var totalA=tabelaA.reduce(function(a,p){return a+p.parcela;},0)+totalExA;
+  var totalB=tabelaB.reduce(function(a,p){return a+p.parcela;},0)+totalExB;
+  var jurosA=tabelaA.reduce(function(a,p){return a+p.juros;},0);
+  var jurosB=tabelaB.reduce(function(a,p){return a+p.juros;},0);
+  var ceaA=calcCEA(db.principal,tabelaA,totalExA);
+  var ceaB=calcCEA(db.principal,tabelaB,totalExB);
+  var difPrazo=tabelaA.length-tabelaB.length;
+  var difCusto=totalA-totalB;
+
+  document.getElementById('rg-cenarios').innerHTML=
+    '<div class="rcard" style="border-color:var(--blue)"><div class="rl" style="color:var(--blue)">🔵 A — prazo</div><div class="rv blue">'+tabelaA.length+' meses</div></div>'+
+    '<div class="rcard" style="border-color:rgba(106,175,54,.4)"><div class="rl" style="color:#6AAF36">🟢 B — prazo</div><div class="rv green">'+tabelaB.length+' meses</div></div>'+
+    '<div class="rcard"><div class="rl">Diferença de prazo</div><div class="rv '+(difPrazo>0?'green':difPrazo<0?'red':'')+'">'+difPrazo+' meses</div></div>'+
+    '<div class="rcard"><div class="rl">🔵 Custo total A</div><div class="rv red">'+fmtK(totalA)+'</div></div>'+
+    '<div class="rcard"><div class="rl">🟢 Custo total B</div><div class="rv '+(totalB<totalA?'green':'red')+'">'+fmtK(totalB)+'</div></div>'+
+    '<div class="rcard"><div class="rl">Diferença de custo</div><div class="rv '+(difCusto>0?'green':'red')+'">'+fmtK(Math.abs(difCusto))+' '+(totalB<totalA?'(B melhor)':'(A melhor)')+'</div></div>'+
+    '<div class="rcard"><div class="rl">🔵 CEA cenário A</div><div class="rv">'+(ceaA.tirAnual*100).toFixed(2)+'% a.a.</div></div>'+
+    '<div class="rcard"><div class="rl">🟢 CEA cenário B</div><div class="rv">'+(ceaB.tirAnual*100).toFixed(2)+'% a.a.</div></div>'+
+    '<div class="rcard"><div class="rl">Economia em juros</div><div class="rv '+(jurosB<jurosA?'green':'red')+'">'+fmtK(Math.abs(jurosA-jurosB))+' '+(jurosB<jurosA?'B paga menos':'A paga menos')+'</div></div>';
+
+  var anosMax=Math.max(Math.ceil(tabelaA.length/12),Math.ceil(tabelaB.length/12));
+  var htmlCen='<thead><tr><th>Ano</th><th>Saldo A</th><th>Saldo B</th><th>Dif. saldo</th><th>Parc. A</th><th>Parc. B</th></tr></thead><tbody>';
+  for(var ano=1;ano<=anosMax;ano++){
+    var idx=ano*12-1;
+    var sA2=tabelaA[idx]?tabelaA[idx].saldoRestante:0;
+    var sB2=tabelaB[idx]?tabelaB[idx].saldoRestante:0;
+    var diff2=sA2-sB2;
+    var pA=tabelaA[idx]?tabelaA[idx].parcela:0;
+    var pB=tabelaB[idx]?tabelaB[idx].parcela:0;
+    htmlCen+='<tr><td>'+ano+'&ordm; ano</td><td>'+fmtN(sA2)+'</td><td style="color:'+(sB2<sA2?'#6AAF36':'#E06060')+'">'+fmtN(sB2)+'</td><td style="color:'+(diff2>0?'#6AAF36':'#E06060')+'">'+(diff2>=0?'+':'')+fmtN(diff2)+'</td><td>'+(pA>0?fmtN(pA):'—')+'</td><td>'+(pB>0?fmtN(pB):'—')+'</td></tr>';
+  }
+  htmlCen+='</tbody>';
+  document.getElementById('tbl-cenarios').innerHTML=htmlCen;
+
+  setTimeout(function(){
+    if(graficoCenarios) graficoCenarios.destroy();
+    var cv=document.getElementById('grafico-cenarios');if(!cv) return;
+    var stepC=Math.max(1,Math.floor(Math.max(tabelaA.length,tabelaB.length)/60));
+    var labC=[],sA3=[],sB3=[];var maxN=Math.max(tabelaA.length,tabelaB.length);
+    for(var k=0;k<maxN;k+=stepC){labC.push(k+1);sA3.push(tabelaA[k]?Math.round(tabelaA[k].saldoRestante):0);sB3.push(tabelaB[k]?Math.round(tabelaB[k].saldoRestante):0);}
+    graficoCenarios=new Chart(cv,{type:'line',data:{labels:labC,datasets:[{label:'Cenário A',data:sA3,borderColor:'#4A90D9',backgroundColor:'rgba(74,144,217,0.1)',borderWidth:2,pointRadius:0,fill:true},{label:'Cenário B',data:sB3,borderColor:'#6AAF36',backgroundColor:'rgba(106,175,54,0.1)',borderWidth:2,pointRadius:0,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#a09e98',font:{size:11}}},tooltip:{mode:'index',intersect:false,callbacks:{label:function(c){return c.dataset.label+': R$ '+c.parsed.y.toLocaleString('pt-BR');}}}},scales:{x:{ticks:{font:{size:11},color:'#6a6864',maxTicksLimit:10},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{font:{size:11},color:'#6a6864',callback:function(v){return 'R$'+(v>=1000?Math.round(v/1000)+'k':v);}},grid:{color:'rgba(255,255,255,0.05)'}}}}});
+  },100);
+
+  document.getElementById('cen-resultado').style.display='block';
 }
 
-state.modelo = printer(state.modelo).id; build(); readAll(); state.nome = state.nome || ""; render();
-$("save").addEventListener("click", saveItem);
-$("novo").addEventListener("click", function () {
-  state.nome = ""; $("nome").value = ""; save(state); updateSaveLabel();
-  setMsg("Nome limpo. Os custos continuam, ajuste peso e tempo."); $("nome").focus();
+// ── Init ────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',function(){
+  var hoje=new Date();
+  var anoMes=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0');
+  document.getElementById('dataInicio').value=anoMes;
+  renderizarTR();
+  var tinha=carregarEstado();
+  if(tinha){
+    renderizarTR();
+    calcular(true);
+    var banner=document.getElementById('banner-restaurado');
+    if(banner){
+      banner.style.display='flex';
+      setTimeout(function(){banner.style.opacity='0';setTimeout(function(){banner.style.display='none';},400);},4000);
+    }
+  }else{
+    calcular();
+  }
 });
-$("nome").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); saveItem(); } });
-$("busca").addEventListener("input", renderList);
-initStore();
 </script>
-<script>
-(function () {
-  var TABKEY = "precificacao-a1mini-aba-v1", OKEY = "precificacao-a1mini-orc-v1", MKEY = "precificacao-a1mini-meta-v1", VKEY = "precificacao-a1mini-vendas-v1";
-  function r2(x) { return Math.round(x * 100) / 100; }
-  function num(id) { var x = parseFloat($(id).value); return isFinite(x) && x >= 0 ? x : 0; }
-  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function ymd(d) { d = d || new Date(); var m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (dd < 10 ? "0" : "") + dd; }
-  function fdata(s) { var p = String(s || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] : String(s || ""); }
-  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function td(txt, cls) { return el("td", cls || "", txt); }
-  function sorted() { return items.slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), "pt-BR"); }); }
-  function itemById(id) { return items.filter(function (i) { return i.id === id; })[0]; }
-  function priceOf(it) { return calc(Object.assign({}, state, pickProduct(it.inputs || {})), state.margem); }
-  function copyText(txt, btn, label) {
-    function done(m) { btn.textContent = m; setTimeout(function () { btn.textContent = label; }, 1800); }
-    function fallback() {
-      var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
-      document.body.removeChild(ta); done(ok ? "Texto copiado" : "Não foi possível copiar");
-    }
-    try { navigator.clipboard.writeText(txt).then(function () { done("Texto copiado"); }, fallback); } catch (e) { fallback(); }
-  }
-
-  /* ---------- abas ---------- */
-  function showTab(t) {
-    lsSet(TABKEY, t);
-    Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.tab === t)); });
-    $("hist").hidden = t !== "calc"; document.querySelector(".layout").hidden = t !== "calc";
-    $("tab-orc").hidden = t !== "orc"; $("tab-vend").hidden = t !== "vend";
-    refresh();
-  }
-  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
-
-  function fillSelects() {
-    ["oSel", "vSel"].forEach(function (id) {
-      var s = $(id), cur = s.value, arr = sorted(); s.textContent = "";
-      if (!arr.length) { var o = el("option", "", "Nenhum produto salvo"); o.value = ""; s.appendChild(o); s.disabled = true; return; }
-      s.disabled = false;
-      arr.forEach(function (it) { var o2 = el("option", "", it.nome); o2.value = it.id; s.appendChild(o2); });
-      if (cur && itemById(cur)) s.value = cur;
-    });
-  }
-  var vTouched = false;
-  function fillPrice() {
-    var it = itemById($("vSel").value);
-    if (!it) { $("vPreco").value = ""; return; }
-    var pr = priceOf(it); $("vPreco").value = pr.ok ? r2(pr.preco) : "";
-  }
-  $("vPreco").addEventListener("input", function () { vTouched = true; });
-  $("vSel").addEventListener("change", function () { vTouched = false; fillPrice(); });
-  function refresh() { fillSelects(); if (!vTouched) fillPrice(); renderOrc(); renderVend(); }
-  window.onItemsChanged = refresh;
-
-  /* ---------- orçamento ---------- */
-  var O = Object.assign({ cliente: "", desc: 0, frete: 0, val: 7, linhas: [] }, lsGet(OKEY, {}));
-  if (!Array.isArray(O.linhas)) O.linhas = [];
-  $("oCliente").value = O.cliente || ""; $("oDesc").value = O.desc; $("oFrete").value = O.frete; $("oVal").value = O.val;
-  function saveO() { lsSet(OKEY, O); }
-  ["oCliente", "oDesc", "oFrete", "oVal"].forEach(function (id) {
-    $(id).addEventListener("input", function () {
-      O.cliente = $("oCliente").value; O.desc = Math.min(90, num("oDesc")); O.frete = num("oFrete"); O.val = Math.round(num("oVal"));
-      saveO(); renderOrc();
-    });
-  });
-  $("oAdd").addEventListener("click", function () {
-    var id = $("oSel").value; if (!id) return;
-    var l = O.linhas.filter(function (x) { return x.id === id; })[0];
-    if (l) l.qtd += 1; else O.linhas.push({ id: id, qtd: 1 });
-    saveO(); renderOrc();
-  });
-  $("oCopy").addEventListener("click", function () { copyText($("oTxt").textContent, $("oCopy"), "Copiar texto"); });
-
-  function renderOrc() {
-    if ($("tab-orc").hidden) return;
-    var body = $("oRows"); body.textContent = "";
-    var sub = 0, custo = 0, lines = [];
-    O.linhas.forEach(function (l, idx) {
-      var it = itemById(l.id), tr = el("tr");
-      var rm = el("button", "ox", "Remover"); rm.type = "button";
-      rm.addEventListener("click", function () { O.linhas.splice(idx, 1); saveO(); renderOrc(); });
-      if (!it) {
-        tr.appendChild(td("Produto não encontrado")); tr.appendChild(td("")); tr.appendChild(td("—")); tr.appendChild(td("—"));
-      } else {
-        var pr = priceOf(it), unit = pr.ok ? r2(pr.preco) : 0, s = r2(unit * l.qtd);
-        var q = el("input"); q.type = "number"; q.min = "1"; q.step = "1"; q.value = l.qtd; q.setAttribute("aria-label", "Quantidade de " + it.nome);
-        q.addEventListener("change", function () { l.qtd = Math.max(1, Math.round(parseFloat(q.value) || 1)); saveO(); renderOrc(); });
-        var wrap = el("div", "ctl"); wrap.style.width = "76px"; wrap.style.marginLeft = "auto"; wrap.appendChild(q);
-        var qc = td(""); qc.appendChild(wrap);
-        tr.appendChild(td(it.nome)); tr.appendChild(qc); tr.appendChild(td(brl.format(unit))); tr.appendChild(td(brl.format(s)));
-        sub += s; custo += pr.ok ? pr.custo * l.qtd : 0;
-        lines.push("- " + l.qtd + " x " + it.nome + ": " + brl.format(unit) + " cada = " + brl.format(s));
-      }
-      var rc = td(""); rc.appendChild(rm); tr.appendChild(rc); body.appendChild(tr);
-    });
-    function addTot(label, val, strong) {
-      var tr = el("tr", strong ? "total" : ""), a = td(label), b = td(val); a.colSpan = 3; b.colSpan = 2;
-      tr.appendChild(a); tr.appendChild(b); body.appendChild(tr);
-    }
-    var d = O.desc / 100, desconto = r2(sub * d), itens = r2(sub - desconto), total = r2(itens + O.frete);
-    if (!lines.length && !O.linhas.length) {
-      var er = el("tr"), ec = td("Adicione produtos salvos para montar o orçamento."); ec.colSpan = 5; er.appendChild(ec); body.appendChild(er);
-    }
-    if (lines.length) {
-      if (O.desc > 0) { addTot("Subtotal", brl.format(sub)); addTot("Desconto (" + pct.format(O.desc) + "%)", "-" + brl.format(desconto)); }
-      if (O.frete > 0) addTot("Frete", brl.format(O.frete));
-      addTot("Total", brl.format(total), true);
-    }
-    var taxas = itens * state.taxa / 100 + (lines.length ? state.fixa : 0);
-    var lucro = itens - taxas - custo, mar = itens > 0 ? lucro / itens * 100 : 0;
-    $("oiItens").textContent = brl.format(itens); $("oiCusto").textContent = brl.format(custo); $("oiTax").textContent = brl.format(taxas);
-    $("oiLuc").textContent = brl.format(lucro); $("oiMar").textContent = lines.length ? pct.format(mar) + "%" : "—";
-    $("oWarn").hidden = !(lines.length && lucro < 0);
-
-    var T = [];
-    if (!lines.length) { T.push("Adicione produtos para montar o orçamento."); }
-    else {
-      T.push("Orçamento" + (O.cliente.trim() ? " para " + O.cliente.trim() : "")); T.push("");
-      lines.forEach(function (L) { T.push(L); }); T.push("");
-      if (O.desc > 0) { T.push("Subtotal: " + brl.format(sub)); T.push("Desconto (" + pct.format(O.desc) + "%): -" + brl.format(desconto)); }
-      if (O.frete > 0) T.push("Frete: " + brl.format(O.frete));
-      T.push("Total: " + brl.format(total));
-      if (O.val > 0) T.push("Orçamento válido por " + O.val + (O.val === 1 ? " dia." : " dias."));
-    }
-    $("oTxt").textContent = T.join("\n");
-  }
-
-  /* ---------- meta e vendas ---------- */
-  var M = Object.assign({ meta: 1000, conta: "pl", horas: 35 }, lsGet(MKEY, {}));
-  $("vMeta").value = M.meta; $("vConta").value = M.conta; $("vHoras").value = M.horas;
-  $("vData").value = ymd(); $("vMes").value = ymd().slice(0, 7);
-  var metaTimer = null, metaDoc = null, vcol = null, vMode = "loading", V = [], vPend = null, vPendTimer = null, vmTimer = null, metaApplied = false;
-
-  function setV(t, err) {
-    var m = $("vMsg"); m.textContent = t; m.style.color = err ? "var(--danger)" : "";
-    clearTimeout(vmTimer); if (t) vmTimer = setTimeout(function () { m.textContent = ""; }, 4000);
-  }
-  function ganhoUn(x) { return (x.mo || 0) + (M.conta === "pl" ? (x.lucro || 0) : 0); }
-  function onMeta() {
-    M.meta = num("vMeta"); M.conta = $("vConta").value === "p" ? "p" : "pl"; M.horas = num("vHoras");
-    lsSet(MKEY, M); renderVend(); clearTimeout(metaTimer); metaTimer = setTimeout(saveMeta, 700);
-  }
-  async function saveMeta() {
-    if (vMode !== "db" || !metaDoc) return;
-    try { await metaDoc.set({ meta: M.meta, conta: M.conta, horas: M.horas }); } catch (e) {}
-  }
-  ["vMeta", "vConta", "vHoras"].forEach(function (id) { $(id).addEventListener("input", onMeta); $(id).addEventListener("change", onMeta); });
-  ["input", "change"].forEach(function (ev) { $("vMes").addEventListener(ev, renderVend); });
-  function applyMeta(d) {
-    var ae = document.activeElement;
-    if (metaApplied && ae && $("tab-vend").contains(ae)) return;
-    metaApplied = true;
-    if (typeof d.meta === "number") M.meta = d.meta;
-    if (d.conta === "p" || d.conta === "pl") M.conta = d.conta;
-    if (typeof d.horas === "number") M.horas = d.horas;
-    $("vMeta").value = M.meta; $("vConta").value = M.conta; $("vHoras").value = M.horas;
-    lsSet(MKEY, M); renderVend();
-  }
-
-  $("vAdd").addEventListener("click", async function () {
-    var it = itemById($("vSel").value);
-    if (!it) { setV("Salve um produto na aba Calculadora e escolha-o aqui.", true); return; }
-    var qtd = Math.max(1, Math.round(num("vQtd"))), preco = num("vPreco"), data = $("vData").value || ymd();
-    if (!(preco > 0)) { setV("Informe o preço cobrado.", true); return; }
-    var pr = priceOf(it);
-    if (!pr.ok) { setV("Ajuste a margem e as taxas antes de registrar.", true); return; }
-    var p = pr.parts, rep = r2(p.fil + p.en + p.dep + p.fal + p.emb), mo = r2(p.mo);
-    var taxas = r2(preco * state.taxa / 100 + state.fixa), lucro = r2(preco - rep - mo - taxas);
-    var entry = { nome: it.nome, produtoId: it.id, qtd: qtd, preco: r2(preco), rep: rep, mo: mo, taxas: taxas, lucro: lucro, data: data, criadoEm: new Date().toISOString() };
-    var btn = $("vAdd"); btn.disabled = true;
-    try {
-      if (vMode === "db") await vcol.add(entry);
-      else { V.push(Object.assign({ id: "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, entry)); lsSet(VKEY, V); renderVend(); }
-      setV("Venda registrada."); vTouched = false; fillPrice();
-    } catch (e) {
-      setV(e && e.code === "invalid_argument" ? "Você não tem permissão para gravar vendas." : "Não foi possível registrar. Tente de novo.", true);
-    }
-    btn.disabled = false;
-  });
-
-  async function delVenda(x) {
-    if (vPend !== x.id) {
-      vPend = x.id; clearTimeout(vPendTimer);
-      vPendTimer = setTimeout(function () { vPend = null; renderVend(); }, 3000);
-      renderVend(); return;
-    }
-    vPend = null; clearTimeout(vPendTimer);
-    try {
-      if (vMode === "db") await vcol.doc(x.id).delete();
-      else { V = V.filter(function (y) { return y.id !== x.id; }); lsSet(VKEY, V); renderVend(); }
-      setV("Venda excluída.");
-    } catch (e) { setV("Não foi possível excluir.", true); renderVend(); }
-  }
-
-  function renderVend() {
-    if ($("tab-vend").hidden) return;
-    var mes = /^\d{4}-\d{2}$/.test($("vMes").value) ? $("vMes").value : ymd().slice(0, 7);
-    var rows = V.filter(function (x) { return String(x.data || "").slice(0, 7) === mes; })
-      .sort(function (a, b) { return String(b.data || "").localeCompare(String(a.data || "")) || String(b.criadoEm || "").localeCompare(String(a.criadoEm || "")); });
-    var t = { rep: 0, mo: 0, luc: 0, tax: 0, fat: 0, ganho: 0 };
-    rows.forEach(function (x) {
-      var q = x.qtd || 1;
-      t.rep += q * (x.rep || 0); t.mo += q * (x.mo || 0); t.luc += q * (x.lucro || 0); t.tax += q * (x.taxas || 0); t.fat += q * (x.preco || 0); t.ganho += q * ganhoUn(x);
-    });
-    var p = M.meta > 0 ? t.ganho / M.meta * 100 : 0;
-    $("vBar").style.width = Math.min(100, Math.max(0, p)) + "%";
-    $("vMeter").setAttribute("aria-label", "Progresso da meta: " + pct.format(p) + "%");
-    $("vProg").textContent = brl.format(t.ganho) + " de " + brl.format(M.meta) + " (" + pct.format(p) + "%)" + (M.meta > 0 ? (p >= 100 ? " · meta batida" : " · faltam " + brl.format(M.meta - t.ganho)) : "");
-    $("vb-rep").textContent = brl.format(t.rep); $("vb-mo").textContent = brl.format(t.mo); $("vb-luc").textContent = brl.format(t.luc);
-    $("vb-tax").textContent = brl.format(t.tax); $("vb-fat").textContent = brl.format(t.fat);
-
-    var vb = $("vRows"); vb.textContent = "";
-    if (!rows.length) {
-      var er = el("tr"), ec = td(vMode === "loading" ? "Carregando vendas..." : "Nenhuma venda neste mês."); ec.colSpan = 6; er.appendChild(ec); vb.appendChild(er);
-    }
-    rows.slice(0, 200).forEach(function (x) {
-      var tr = el("tr");
-      tr.appendChild(td(fdata(x.data))); tr.appendChild(td(x.nome, "l")); tr.appendChild(td(String(x.qtd || 1)));
-      tr.appendChild(td(brl.format(x.preco || 0))); tr.appendChild(td(brl.format((x.qtd || 1) * ganhoUn(x))));
-      var del = el("button", "ox", vPend === x.id ? "Confirmar" : "Excluir"); del.type = "button";
-      del.setAttribute("aria-label", "Excluir venda de " + x.nome);
-      del.addEventListener("click", function () { delVenda(x); });
-      var dc = td(""); dc.appendChild(del); tr.appendChild(dc); vb.appendChild(tr);
-    });
-    $("vNote").textContent = vMode === "db" ? "Vendas guardadas na sua conta, em qualquer aparelho. Os valores de cada venda ficam congelados na data do registro." : vMode === "local" ? "Vendas guardadas só neste navegador." : "";
-
-    var mb = $("vMetaRows"); mb.textContent = "";
-    var arr = sorted(), any = false;
-    arr.forEach(function (it) {
-      var pr = priceOf(it); if (!pr.ok) return;
-      any = true;
-      var pp = pr.parts, ganho = pp.mo + (M.conta === "pl" ? pp.luc : 0), inp = pickProduct(it.inputs || {}), n = Math.max(1, inp.n);
-      var tr = el("tr"); tr.appendChild(td(it.nome)); tr.appendChild(td(brl.format(ganho)));
-      if (ganho <= 0 || M.meta <= 0) { tr.appendChild(td("—")); tr.appendChild(td("—")); tr.appendChild(td("—")); }
-      else {
-        var pcs = Math.ceil(M.meta / ganho - 1e-9), hImp = pcs * (inp.h + inp.min / 60) / n, hTra = pcs * (inp.minManual / 60) / n;
-        tr.appendChild(td(String(pcs))); tr.appendChild(td(Math.round(hImp) + " h"));
-        var c = td((Math.round(hTra * 10) / 10) + " h"); if (M.horas > 0 && hTra > M.horas) c.className = "bad"; tr.appendChild(c);
-      }
-      mb.appendChild(tr);
-    });
-    if (!any) { var e2 = el("tr"), c2 = td("Salve produtos na aba Calculadora para ver esta tabela."); c2.colSpan = 5; e2.appendChild(c2); mb.appendChild(e2); }
-    $("vHint").textContent = any ? "Em vermelho: o tempo de trabalho passa das " + M.horas + " horas que você dedica por mês." : "";
-  }
-
-  async function init() {
-    var db = null;
-    try { db = await window.__dbReady; } catch (e) { db = null; }
-    if (!db) { vMode = "local"; V = lsGet(VKEY, []); if (!Array.isArray(V)) V = []; renderVend(); return; }
-    vMode = "db"; vcol = db.collection("vendas"); metaDoc = db.doc("config/meta");
-    vcol.onSnapshot(function (s) {
-      V = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); renderVend();
-    }, function () { vMode = "local"; V = lsGet(VKEY, []); if (!Array.isArray(V)) V = []; renderVend(); });
-    metaDoc.onSnapshot(function (s) { if (s.exists && !s.metadata.hasPendingWrites) applyMeta(s.data()); }, function () {});
-  }
-
-  var tab0 = lsGet(TABKEY, "calc"); if (["calc", "orc", "vend"].indexOf(tab0) < 0) tab0 = "calc";
-  showTab(tab0);
-  init();
-})();
-</script>
-
-
-
-
-
-
-</body></html>
+</body>
+</html>
